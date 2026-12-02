@@ -9,7 +9,7 @@ Read AGENTS.md and relevant architecture/PRD sections.
 
 ## Procedure
 
-Read database design. Use integer money, FK/check/unique/indexes and scope predicates. Drizzle Kit generates SQL; Wrangler applies locally. Test empty DB seed, migrations and rollback. Use batch for atomic writes; conditional UPDATE zero rows does not abort. Inspect query plan.
+Read database design and ADR 0012. Future guest credentials are random, issued server-side and stored as hashes; D1 records determine expiry, revocation, ownership and workspace. Test atomic, replay-safe same-workspace cart merge and rotation races. Use integer money, FK/check/unique/indexes and scope predicates. Drizzle Kit generates SQL; Wrangler applies locally. Test empty DB seed, migrations and rollback. Use batch for atomic writes; conditional UPDATE zero rows does not abort. Inspect query plan.
 
 ## Verification
 

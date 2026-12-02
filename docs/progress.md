@@ -1,0 +1,211 @@
+# Progress
+
+## Phase 0 — in progress
+
+B08.2 provisioning and the first Preview smoke are complete. Staging deployment
+and smoke remain **blocked pending separate approval and Access**.
+
+| Task | Status | Evidence / remaining work |
+| --- | --- | --- |
+| B01 | Complete | Bun 1.3.13, Node 26.13.1, OpenCode 2.4.3; see ADR 0011 for selected versions and prerelease exceptions. |
+| B02 | Complete | Bun exact installs, empty lifecycle trust list and strict TypeScript configured. Clean frozen installation passed in an isolated temporary directory; checks passed. |
+| B03 | Complete locally | The built Worker uses the official adapter; Astro Session works independently across requests. Cookie interoperability is proven, not direct Astro Session access from Hono. Remote SESSION isolation remains a B08.2 prerequisite. |
+| B04 | Complete locally | Hono health, echo, JSON 404 and cookie interoperability passed local workerd tests. Astro middleware does not automatically wrap Hono; shared identity remains future Phase 2 work. |
+| B05 | Complete | Two Spanish SSR pages, ClientRouter, interactive Starwind accordion and typed RPC; four Playwright tests passed against built workerd, including repeat navigation and keyboard. |
+| B06 | Complete locally | Eight unit, two Workers and four Playwright tests passed; secret-free CI is configured but has not run on GitHub. |
+| B07 | Complete locally | `bun run test:commits` passed six cases; the existing executable hook was enabled locally and accepted a valid subject and rejected an invalid one. CI integration is unverified remotely. |
+| B08.1 | Complete locally | Environment schema, noindex, private caching and separate test artifact verified. Local, staging and production builds were inspected. SESSION namespace IDs, Access and remote isolation remain B08.2 prerequisites; GitHub CI has not run. |
+| B08.2 | Preview complete; staging blocked | Three SESSION namespaces verified; first Preview deployed and Access checked. Staging requires separate approval and protection. |
+
+## B08.2 provisioning — 2026-12-02
+
+- The owner explicitly confirmed the sole Wrangler account (ID ending `fddb6`)
+  for Vellora. Wrangler 4.170.0 listed one unrelated existing KV namespace.
+  Created only `vellora-preview-sessions`, `vellora-staging-sessions`, and
+  `vellora-production-sessions`; a subsequent account-scoped list confirmed
+  all three names and distinct IDs. IDs are in `wrangler.jsonc`; no values were
+  written to the namespaces. No existing resource was changed or reused.
+- Source and generated artifacts explicitly bind these IDs. Local/test builds
+  use the preview ID as an emulation identifier and local workerd only; never
+  deploy local/test builds or use remote bindings for these environments.
+  Source types were regenerated; Preview is not a named Wrangler environment.
+- Production and staging generated configurations were checked against an
+  account and resource target manifest in `/tmp/opencode/vellora-approved-targets.json`.
+  Account-scoped remote listing separately confirmed existence and ownership.
+- `bun run cf:types:check`, `bun run build`, `CLOUDFLARE_ENV=staging bun run
+  build`, the deployment validator, `bun run check` (47 unit tests, 2 Workers
+  tests and 6 commit checks), and `bun run test:e2e` (14 tests) passed. The
+  first check failed formatting; it was corrected and the check passed.
+- PR #1 remains open on `feat/phase-0-bootstrap`, at
+  `2d7b4e08158558b663fc44fd45a850fb4afb6c04`; CI run 46867860311 passed
+  for that SHA. These binding changes are not committed and require review,
+  commit, push and a new successful CI run before any deployment.
+- Read-only deployment listings returned Cloudflare code 10007 for both
+  `vellora` and `vellora-staging`: neither Worker currently exists. The
+  workers.dev subdomain and account plan were not established by the available
+  read-only Wrangler checks. No Worker, Access application, token or deployment
+  was created. See `environment-readiness.md` for the exposure blocker.
+
+## B08.2 first Preview — 2026-12-02
+
+- Deployed the explicitly approved `pr-1` Worker Preview from clean commit
+  `2fee6fe6f4bb4deeb26a0adf0a9851fcbbec9721`, after GitHub CI run 46876604687
+  succeeded. Wrangler created the previously absent `vellora` parent Worker
+  metadata and uploaded Preview assets. No production or staging deployment
+  was made; `wrangler deployments list --name vellora --json` returned `[]`.
+- The stable Preview and unique deployment URLs both returned HTTP 200 before
+  Access, with the unique URL using deployment prefix `eac03367`. SSR, static
+  assets, health, browser RPC, API and HTML 404s, private dynamic caching,
+  noindex and disabled test-only session routes passed the remote smoke.
+  Static assets returned `nosniff`; dynamic responses did not.
+- The owner applied Worker-level Access for Previews only. Unauthenticated
+  requests to both URLs returned 302 redirects to Cloudflare Access. The owner
+  reported that authorized access to both URLs succeeded; this authenticated
+  test was not independently performed by the agent.
+- The parent Worker, Preview and uploaded assets remain. Staging and production
+  deployment, further resource changes and cleanup remain separately gated.
+
+## Commands actually run
+
+- `bun install --lockfile-only --ignore-scripts`: passed.
+- `bun install --frozen-lockfile`: passed in the repository; also passed from
+  an isolated clean temporary directory containing the manifest, lockfile and
+  Bun configuration.
+- `bun run cf:types` and `bun run cf:types:check`: passed after the environment
+  placeholders were added.
+- `bun run build`: passed after UI integration.
+- `bun run check`: passed after integration, including Astro formatting,
+  lint, Astro Check, eight unit tests, two Workers tests, six Gitmoji checks
+  and the generated-types freshness check.
+- `bun run test`: eight tests passed through `bun run check`.
+- `bun run test:workers`: two tests passed through `bun run check`.
+- `bun run test:commits`: six checks passed.
+- `bun run test:e2e`: first run had one HTTP pass and three missing-browser
+  failures; after `bunx playwright install chromium`, a second run had three
+  passes and one failure because the test looked for the form on the wrong
+  page. After correcting the test, a fresh built-workerd run passed all four.
+- `bun run typecheck`: initially failed on the Zod validator hook; the routing
+  implementer corrected the type; the final `bun run check` passed.
+- `.githooks/commit-msg <temporary-message>`: accepted a valid subject and
+  rejected an invalid subject. Local `core.hooksPath` was set to `.githooks`
+  after confirming it was unset.
+- `git diff --check`: passed.
+
+## Known limitations and next action
+
+The Starwind CLI was inspected in a separate temporary directory; it
+unexpectedly invoked npm there, contrary to the Bun-only policy. It did not
+change this repository's manifest or lockfile. Do not repeat that invocation;
+verify Bun selection explicitly before future CLI use.
+
+The formatter covers application/configuration code and Astro files; baseline
+documentation and OpenCode instruction files are excluded from formatter
+checks. The browser bundle smoke checks representative server-only strings, not
+a complete proof of bundle provenance. CI has not executed remotely.
+
+ADR 0012 supersedes the earlier shared Astro Session requirement. Smoke tokens
+are unauthenticated fixtures, not a credential implementation. Actual guest
+identity, expiry/revocation/rotation, CSRF, ownership and safe cart merging
+belong to later phases.
+
+Before requesting B08.2, specify and verify independent SESSION KV resources,
+the final generated bindings, Access, scoped credentials, resource costs and
+cleanup. GitHub CI has not executed. No automatic deployment is enabled.
+
+## Stabilization verification
+
+- `bun install --frozen-lockfile` in a clean temporary directory: passed.
+- `bun run check`: passed (31 unit tests, 2 Workers integration tests, 6
+  Gitmoji checks, Astro Check, formatting, lint and generated types).
+- `bun run build`: passed with `imageService: "compile"`.
+- `bun run test:e2e`: passed 13 tests against locally served test and
+  production builds in separate directories and an invalid-config Worker.
+  Earlier runs exposed a lost Astro `Set-Cookie` and a navigation race; the
+  response identity and test synchronization were corrected rather than
+  removing assertions.
+- `bun run cf:types:check`, `bun run test:workers`, `bun run test:commits`
+  and `git diff --check`: passed.
+- `CLOUDFLARE_ENV=local bun run build` and `CLOUDFLARE_ENV=staging bun run
+  build`: passed. Inspected generated Wrangler configurations contained the
+  expected modes, `SESSION` without a resource ID and no `IMAGES` binding;
+  the production build preserved the preview mode and SESSION placeholder.
+  These checks do not prove remote namespace isolation.
+- Starwind 3.7.0 local help/source inspection: `add` supports
+  `--package-manager bun`; standalone `init` does not. No additional CLI
+  installation was run during stabilization.
+
+Additional stabilization files include `src/server/environment.ts`,
+`src/server/session-smoke.ts`, `src/pages/session-smoke/`,
+`tests/e2e/session-smoke.spec.ts`, `tests/e2e/production-safety.spec.ts`,
+`tests/e2e/generated-config.spec.ts`, `tests/unit/environment-guard.test.ts`,
+`tests/unit/session-smoke.test.ts`, `docs/adr/0012-guest-identity.md`, and updated architecture, requirements,
+database, roadmap and skill documents. See `git status --short` for the
+  complete uncommitted file list.
+
+## Final review corrections — 2026-12-02
+
+- Added structural local SESSION checks and a strict predeployment validator for
+  reviewed production and staging artifacts. Synthetic tests cover missing and
+  shared SESSION IDs, incorrect Worker and account targets, and unsafe modes.
+  Real namespace IDs and the independent approved account manifest are absent;
+  passing local tests does not establish remote isolation.
+- Consolidated the browser Hono client in `src/lib/api-client.ts`. Added
+  `public/_headers` and verified noindex, nosniff and immutable caching for
+  fingerprinted assets against built workerd. Dynamic responses remain private
+  and non-cacheable.
+- Configured 10% sampled persistent Workers Logs, disabled invocation logs and
+  traces, and added fixed-code structured diagnostics. Generated production,
+  Preview and staging configuration retained the selected settings. No remote
+  observability configuration has been applied.
+- Investigated types: source-generated declarations do not include Astro's
+  build-injected SESSION or Preview vars. A diagnostic type generation from the
+  production build included SESSION; `wrangler types --env preview` failed
+  because Preview is not a named environment. See `environment-readiness.md`.
+- Updated the README, deployment strategy, readiness plan and roadmap. The
+  exact remote actions still require separate approval.
+
+Verification on 2026-12-02:
+
+- Clean isolated `bun install --frozen-lockfile`: passed.
+- `bun run check`: passed, including 44 unit tests, 2 Workers integration tests,
+  six Gitmoji checks and generated-type freshness.
+- `bun run build`: passed.
+- `bun run test:e2e`: passed 14 tests on built local Workers. Expected
+  `invalid_runtime_configuration` log events appeared in the invalid-binding
+  test and contained no binding values.
+- `bun run cf:types:check` and `git diff --check`: passed.
+- `CLOUDFLARE_ENV=staging bun run build`: passed; generated staging and Preview
+  observability settings were inspected.
+- A limited credential-pattern scan of changed and untracked files found no
+  matches; this is not a substitute for a full secret review. `dist/`,
+  `.test-dist/` and test reports remain ignored; `worker-configuration.d.ts`
+  is an intentionally version-controlled generated declaration.
+
+## Git integration preparation
+
+The generated Wrangler declaration contains trailing spaces in five lines.
+`.gitattributes` exempts only that generated file from Git's end-of-line
+whitespace check, preserving the exact generated output and keeping
+`wrangler types --check` authoritative. Application source remains subject to
+normal whitespace checks.
+
+## Changed files
+
+- Toolchain and CI: `package.json`, `bun.lock`, `bunfig.toml`, `.gitignore`,
+  `.dev.vars.example`, `.oxfmtrc.json`, `.oxlintrc.json`, `astro.config.mjs`,
+  `wrangler.jsonc`, `worker-configuration.d.ts`, `vitest.config.ts`,
+  `vitest.workers.config.ts`, `playwright.config.ts`, `.github/workflows/ci.yml`.
+- Application: `src/fetch.ts`, `src/middleware.ts`, `src/layouts/Layout.astro`,
+  `src/pages/index.astro`, `src/pages/acerca.astro`,
+  `src/components/ConnectionCheck.astro`, `src/components/starwind/accordion/`,
+  `src/server/api/` and `src/styles/global.css`.
+- Tests and Git tooling: `tests/`, `scripts/validate-commit.ts`.
+- Documentation and agent instructions: `AGENTS.md`, `opencode.jsonc`,
+  `.opencode/agents/qa.md`, `.opencode/commands/bootstrap.md`,
+  `.opencode/commands/test.md`, `.opencode/skills/testing/SKILL.md`,
+  `docs/02-software-architecture.md`, `docs/05-implementation-roadmap.md`,
+  `docs/adr/0011-phase-zero-toolchain.md`, `docs/environment-readiness.md`
+  and this file.
+
+The local Git configuration selects `.githooks` as its hooks path. Consult
+`git status` and history for the current staging and commit state.

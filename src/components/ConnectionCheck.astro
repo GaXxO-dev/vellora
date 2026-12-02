@@ -1,0 +1,85 @@
+<connection-check>
+  <section class="connection" aria-labelledby="connection-title">
+    <p class="eyebrow">Prueba técnica</p>
+    <h2 id="connection-title">Comprobar la conexión.</h2>
+    <p>Envía un saludo de prueba. No incluyas datos personales.</p>
+    <form>
+      <label for="connection-message">Mensaje</label>
+      <div class="connection__controls">
+        <input
+          id="connection-message"
+          name="message"
+          value="Hola, Vellora"
+          maxlength="200"
+          required
+        />
+        <button class="button" type="submit" disabled>
+          Enviar saludo
+        </button>
+      </div>
+      <p class="connection__status" role="status" aria-live="polite"></p>
+    </form>
+    <noscript>Activa JavaScript para probar la conexión.</noscript>
+  </section>
+</connection-check>
+
+<script>
+  import { createApiClient } from "../lib/api-client";
+
+  class ConnectionCheck extends HTMLElement {
+    private listeners?: AbortController;
+    private pending = false;
+
+    connectedCallback() {
+      this.listeners?.abort();
+      this.listeners = new AbortController();
+      const { signal } = this.listeners;
+      const form = this.querySelector("form");
+      const input = this.querySelector("input");
+      const button = this.querySelector("button");
+      const status = this.querySelector<HTMLElement>('[role="status"]');
+      if (!form || !input || !button || !status) return;
+      button.disabled = this.pending;
+
+      form.addEventListener(
+        "submit",
+        async (event) => {
+          event.preventDefault();
+          if (this.pending) return;
+          const message = input.value.trim();
+          if (!message) {
+            status.textContent = "Escribe un mensaje para continuar.";
+            input.focus();
+            return;
+          }
+          this.pending = true;
+          button.disabled = true;
+          status.textContent = "Enviando…";
+          try {
+            const response = await createApiClient(window.location.origin).api.echo.$post({
+              json: { message },
+            });
+            if (!response.ok) throw new Error("Request failed");
+            const result = await response.json();
+            if (!signal.aborted) status.textContent = `Respuesta: ${result.message}`;
+          } catch {
+            if (!signal.aborted)
+              status.textContent = "No se pudo completar la prueba. Inténtalo de nuevo.";
+          } finally {
+            this.pending = false;
+            if (this.isConnected) button.disabled = false;
+          }
+        },
+        { signal },
+      );
+    }
+
+    disconnectedCallback() {
+      this.listeners?.abort();
+    }
+  }
+
+  if (!customElements.get("connection-check")) {
+    customElements.define("connection-check", ConnectionCheck);
+  }
+</script>

@@ -1,0 +1,18 @@
+---
+import AccordionPrimitive from "@starwind-ui/astro/accordion";
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div">;
+
+const { class: className, ...rest } = Astro.props;
+---
+
+<AccordionPrimitive.Panel
+  class:list={["vellora-accordion__content", className]}
+  {...rest}
+  data-slot="accordion-content"
+>
+  <div class="vellora-accordion__body">
+    <slot />
+  </div>
+</AccordionPrimitive.Panel>

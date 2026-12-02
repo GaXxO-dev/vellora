@@ -30,7 +30,7 @@ All mutable commerce tables are workspace-scoped (W = workspace_id NOT NULL). Se
 |---|---|---|
 | workspaces | seed_version, status, expires_at, last_active_at | index status/expires_at; active/provisioning/expired/deleting |
 | workspace_members | W, user_id, role | unique W/user; role customer/demo_admin; maintainers separately controlled |
-| guest_sessions | W, token_hash, expires_at, revoked_at | unique token_hash; no plaintext token |
+| guest_sessions | W, token_hash, expires_at, revoked_at | unique token_hash; server-generated cryptographically random opaque token, hash only; reject expired/revoked records and inactive workspaces |
 | user, session, account, verification | generated Better Auth schema | regenerate from installed version; review before migration |
 | products | W, slug, name, description, status, room, style, dimensions summary | unique W/slug; W/status/slug; draft/published/archived |
 | product_variants | W, product_id, sku, title, price_cents, currency, weight_g, width_mm, height_mm, depth_mm, active | unique W/sku; price >= 0; dimensions positive when present; W/product/active |
@@ -60,6 +60,11 @@ All mutable commerce tables are workspace-scoped (W = workspace_id NOT NULL). Se
 | outbox_events | W, type, dedupe_key, payload_json, status, attempts, next_attempt_at, lease_until | unique W/dedupe_key; status/next_attempt index; minimized payload |
 | demo_mail | W, recipient_user_id, subject, body, dedupe_key | unique W/dedupe_key; scoped access, retention, no reset tokens exposed outside owner |
 | audit_logs | W, actor_id, action, entity_type/id, request_id, sanitized metadata | W/created_at; append-only; retention |
+
+## Guest ownership and identity transitions
+This is a future design, not an applied schema or implemented security control. D1 is authoritative: resolve each presented guest credential through its hash and active record to its workspace and guest owner; validate membership and ownership for authenticated actors. Never use an Astro Session hint or a client-supplied workspace as authority. Keep raw tokens out of storage and logs. Implement bounded expiry, revocation and replacement on identity transitions with race-safe semantics; existing carts must remain associated with the validated owner or be explicitly transferred.
+
+Merge guest and authenticated carts only after validating both owners and authorization in the same workspace. Use an atomic, replay-safe operation with revision/conflict handling, and ensure credential rotation/revocation cannot grant access or duplicate quantities under concurrent requests. Reject cross-workspace or expired/revoked credentials; test rollback, retry and concurrent merges in workerd before use.
 
 ## Inventory invariants and atomic operation design
 available = on_hand - reserved. Reservation: reserved += q; paid: reserved -= q and on_hand -= q; release: reserved -= q; restock: on_hand += q with explicit reason. Every change records movement. A cart is not a reservation. Adjustments cannot lower on_hand below reserved. Do not rely on read-then-write, or on `UPDATE ... WHERE available >= q` alone: a zero-row update is not a SQL error and will not abort a D1 batch.

@@ -1,0 +1,20 @@
+---
+import AccordionPrimitive from "@starwind-ui/astro/accordion";
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"button">;
+
+const { class: className, ...rest } = Astro.props;
+---
+
+<AccordionPrimitive.Trigger
+  class:list={["vellora-accordion__trigger", className]}
+  {...rest}
+  data-slot="accordion-trigger"
+>
+  <slot />
+
+  <slot name="icon">
+    <span aria-hidden="true">+</span>
+  </slot>
+</AccordionPrimitive.Trigger>

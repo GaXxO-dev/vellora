@@ -9,7 +9,7 @@ Read AGENTS.md and relevant architecture/PRD sections.
 
 ## Procedure
 
-Use PRD acceptance IDs, scoped repositories, integer money, immutable snapshots, separate state machines, URL facets and stable pagination. Do not trust client totals/ownership. Preserve guest cart and merge idempotently; keep simulated shipping and tax explicit.
+Use PRD acceptance IDs, scoped repositories, integer money, immutable snapshots, separate state machines, URL facets and stable pagination. Do not trust client totals, workspace or ownership. Follow ADR 0012: resolve future guest identity against D1; merge only verified guest and customer carts in the same authorized workspace, atomically, replay-safely and with concurrency handling. Keep simulated shipping and tax explicit.
 
 ## Verification
 
