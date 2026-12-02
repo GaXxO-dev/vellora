@@ -4,10 +4,19 @@ Status: three isolated SESSION namespaces provisioned in the owner-confirmed
 account. Deployments, Access changes, migrations and cleanup require separate
 approval.
 
+Update 2026-12-02: the owner authorized a one-time initial public bootstrap
+exception, and Preview `pr-1` was deployed from CI-passing commit
+`2fee6fe6f4bb4deeb26a0adf0a9851fcbbec9721`. The owner subsequently applied
+Worker-level Preview-only Access. Unauthenticated requests to both the stable
+and unique Preview URLs redirected to Access; the owner confirmed authorized
+access to both. This exception does not apply to future previews with auth,
+customer data or business functionality. Staging and production remain
+undeployed. See `progress.md` for remote smoke results and limitations.
+
 | Environment | Intended behavior | Current readiness |
 | --- | --- | --- |
 | Local / CI | Local workerd, fake payments, demo mail | Emulated KV; CI passed for the prior SHA |
-| PR preview | Named Worker Preview, fake payments, demo mail | Namespace verified; blocked on Access, new reviewed SHA/CI and approval |
+| PR preview | Named Worker Preview, fake payments, demo mail | `pr-1` deployed and Access checked; later deployments require approval |
 | Staging | Independent Worker and resources, sandbox payments, demo mail | Namespace verified; blocked on Access, new reviewed SHA/CI and approval |
 | Public demo | Independent Worker and resources, sandbox payments, demo mail | Namespace verified; deployment not authorized |
 
@@ -29,16 +38,18 @@ temporary files under `/tmp/opencode`, not deployable artifacts: relative paths
 change when snapshots are moved. Account-scoped provider listing independently
 verified namespace ownership and existence.
 
-Read-only Wrangler deployment listing reports both `vellora` and
+Before the first Preview, read-only Wrangler deployment listing reported both `vellora` and
 `vellora-staging` absent. Cloudflare documents Preview creation without a
 production deployment, but the per-Worker Access dashboard flow requires a
 selectable Worker. Whether a narrowly scoped hostname Access application can
 be created and enforced before either Worker exists must be verified by the
 owner in the dashboard. Do not deploy until the exact pre-protection mechanism
 is confirmed; if impossible, stop and request a separately approved minimal
-exposure sequence. Never enable account-wide Access or affect unrelated apps.
-The workers.dev subdomain and plan remain unverified; URLs cannot yet be
-determined exactly. Review Workers, KV, Access and observability quotas/costs.
+exposure sequence. For this first bootstrap the owner explicitly approved the
+temporary exposure described above. Never enable account-wide Access or affect
+unrelated apps. The owner reported Workers Free and an existing workers.dev
+subdomain; review Workers, KV, Access and observability quotas/costs for future
+deployments.
 
 After separate approval and all gates, rebuild the reviewed, CI-passing SHA
 for production and validate its generated configuration before the proposed

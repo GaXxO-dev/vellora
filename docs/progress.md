@@ -2,8 +2,8 @@
 
 ## Phase 0 — in progress
 
-B08.2 provisioning is partially complete. Preview and staging deployment and
-remote smoke remain **blocked pending separate approval and Access**.
+B08.2 provisioning and the first Preview smoke are complete. Staging deployment
+and smoke remain **blocked pending separate approval and Access**.
 
 | Task | Status | Evidence / remaining work |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ remote smoke remain **blocked pending separate approval and Access**.
 | B06 | Complete locally | Eight unit, two Workers and four Playwright tests passed; secret-free CI is configured but has not run on GitHub. |
 | B07 | Complete locally | `bun run test:commits` passed six cases; the existing executable hook was enabled locally and accepted a valid subject and rejected an invalid one. CI integration is unverified remotely. |
 | B08.1 | Complete locally | Environment schema, noindex, private caching and separate test artifact verified. Local, staging and production builds were inspected. SESSION namespace IDs, Access and remote isolation remain B08.2 prerequisites; GitHub CI has not run. |
-| B08.2 | Provisioning complete; deployment blocked | Three SESSION namespaces created and verified in the confirmed account. Access, a reviewed new SHA, CI and separate deployment approval remain required. |
+| B08.2 | Preview complete; staging blocked | Three SESSION namespaces verified; first Preview deployed and Access checked. Staging requires separate approval and protection. |
 
 ## B08.2 provisioning — 2026-12-02
 
@@ -45,6 +45,25 @@ remote smoke remain **blocked pending separate approval and Access**.
   workers.dev subdomain and account plan were not established by the available
   read-only Wrangler checks. No Worker, Access application, token or deployment
   was created. See `environment-readiness.md` for the exposure blocker.
+
+## B08.2 first Preview — 2026-12-02
+
+- Deployed the explicitly approved `pr-1` Worker Preview from clean commit
+  `2fee6fe6f4bb4deeb26a0adf0a9851fcbbec9721`, after GitHub CI run 46876604687
+  succeeded. Wrangler created the previously absent `vellora` parent Worker
+  metadata and uploaded Preview assets. No production or staging deployment
+  was made; `wrangler deployments list --name vellora --json` returned `[]`.
+- The stable Preview and unique deployment URLs both returned HTTP 200 before
+  Access, with the unique URL using deployment prefix `eac03367`. SSR, static
+  assets, health, browser RPC, API and HTML 404s, private dynamic caching,
+  noindex and disabled test-only session routes passed the remote smoke.
+  Static assets returned `nosniff`; dynamic responses did not.
+- The owner applied Worker-level Access for Previews only. Unauthenticated
+  requests to both URLs returned 302 redirects to Cloudflare Access. The owner
+  reported that authorized access to both URLs succeeded; this authenticated
+  test was not independently performed by the agent.
+- The parent Worker, Preview and uploaded assets remain. Staging and production
+  deployment, further resource changes and cleanup remain separately gated.
 
 ## Commands actually run
 
