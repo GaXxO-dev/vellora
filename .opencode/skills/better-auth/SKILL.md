@@ -9,7 +9,7 @@ Read AGENTS.md and relevant architecture/PRD sections.
 
 ## Procedure
 
-Verify Workers setup, Drizzle schema generation and vanilla client. Configure secure cookies/trusted origins; derive actor server-side; keep sessions in D1. Isolate demo roles, rotate guest tokens, test logout/session expiry and cross-workspace denial. No unrestricted email.
+Follow ADR 0012. Verify Workers setup, Drizzle schema generation and vanilla client. Better Auth and D1-backed guest identity are future work, not Phase 0 smoke guarantees. Issue random opaque guest credentials server-side, persist hashes only, validate expiry/revocation and workspace, and rotate/revoke safely at identity transitions. Configure secure cookies and trusted origins/CSRF; derive actor and ownership server-side. Test logout, expiry, rotation, cross-workspace denial and replay-safe same-workspace cart merge. Astro Sessions are optional hints, not shared with Hono. No unrestricted email.
 
 ## Verification
 

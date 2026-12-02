@@ -10,4 +10,4 @@ Report changed files, actual verification, blockers and next step. No automatic 
 
 Verify Bun and supported Node versions; enforce Bun-only commands, pin Bun and commit bun.lock, verify frozen install. Use Vellora as display name and vellora as package slug. Read docs/brand-direction.md.
 
-Read docs/git-workflow.md, docs/deployment-strategy.md, docs/view-transitions.md and ADRs 0008–0010. Include Gitmoji validation, ClientRouter lifecycle smoke, CI and preview/staging configuration from day one. Separate local implementation from B08 approved remote smoke; report exact prerequisites and request separate approval. No remote resource changes as part of local bootstrap.
+Read docs/git-workflow.md, docs/deployment-strategy.md, docs/view-transitions.md and ADRs 0008–0010. Include Gitmoji validation, ClientRouter lifecycle smoke, CI and preview/staging configuration from day one. Separate B08.1 local implementation from B08.2 approved remote smoke; report exact prerequisites and request separate approval. No remote resource changes as part of local bootstrap.

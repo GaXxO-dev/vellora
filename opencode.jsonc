@@ -6,7 +6,7 @@
       "context7": { "type": "remote", "url": "https://mcp.context7.com/mcp" },
       // Review and pin package versions before enabling local execution.
       "starwind": { "type": "local", "command": ["bunx", "@starwind-ui/mcp"], "disabled": true },
-      "playwright": { "type": "local", "command": ["bunx", "@playwright/mcp"], "disabled": true }
-    }
-  }
+      "playwright": { "type": "local", "command": ["bunx", "@playwright/mcp"], "disabled": true },
+    },
+  },
 }

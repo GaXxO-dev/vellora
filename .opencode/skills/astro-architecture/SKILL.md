@@ -9,7 +9,7 @@ Read AGENTS.md and relevant architecture/PRD sections.
 
 ## Procedure
 
-Check installed Astro/adapter APIs; use documented fetch entrypoint and cf middleware. Verify SSR, static assets, API paths, unknown-route JSON, cookies and queue/scheduled events. SSR uses services directly. KV only hints; test shared session bridge. Fallback catch-all only with ADR.
+Check installed Astro/adapter APIs; use documented fetch entrypoint and cf middleware. Verify SSR, static assets, API paths, unknown-route JSON and queue/scheduled events as applicable. SSR uses services directly. Follow ADR 0012: Astro Sessions/KV are optional temporary hints, not shared with Hono or authoritative; future SSR and Hono independently resolve a secure opaque guest credential against D1. Test cookie and identity lifecycle when implemented, not as a Phase 0 smoke guarantee. Fallback catch-all only with ADR.
 
 ## Verification
 

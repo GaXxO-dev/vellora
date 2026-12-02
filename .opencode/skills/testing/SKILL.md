@@ -19,6 +19,6 @@ Add focused tests for the changed behavior; run relevant checks and record actua
 
 https://developers.cloudflare.com/workers/testing/vitest-integration/
 
-Invoke Vitest using `bun run test`, not the built-in `bun test`. Keep Workers integration in workerd.
+Invoke Vitest using `bun run test`, not the built-in `bun test`. Keep Workers integration in workerd using `@cloudflare/vitest-plugin` and `cloudflareTest()`; verify installed-version compatibility.
 
 Add Playwright repeated navigation, reduced motion, back/forward, duplicate request and environment isolation tests as relevant.
