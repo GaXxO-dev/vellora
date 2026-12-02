@@ -12,6 +12,7 @@ test("production build disables smoke endpoints and remains private and noindex"
       expect(response.status(), `${method} ${path}`).toBe(404);
       expect(response.headers()["x-robots-tag"]).toBe("noindex, nofollow");
       expect(response.headers()["cache-control"]).toContain("no-store");
+      expect(response.headers()["x-content-type-options"]).toBe("nosniff");
     }
   }
 });
@@ -24,5 +25,6 @@ test("invalid Worker bindings fail closed before SSR or API handling", async ({ 
     expect(await response.text()).toBe("Internal server error");
     expect(response.headers()["x-robots-tag"]).toBe("noindex, nofollow");
     expect(response.headers()["cache-control"]).toContain("no-store");
+    expect(response.headers()["x-content-type-options"]).toBe("nosniff");
   }
 });

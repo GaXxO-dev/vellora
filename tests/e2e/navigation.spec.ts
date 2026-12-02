@@ -131,5 +131,12 @@ test("HTML, API and not-found responses are private and noindex", async ({ reque
     const response = await request.get(path);
     expect(response.headers()["x-robots-tag"], path).toBe("noindex, nofollow");
     expect(response.headers()["cache-control"], path).toBe("private, no-store");
+    expect(response.headers()["x-content-type-options"], path).toBe("nosniff");
   }
+  const invalid = await request.post("/api/echo", { data: { message: "" } });
+  expect(invalid.status()).toBe(400);
+  expect(invalid.headers()["content-type"]).toContain("application/json");
+  expect(invalid.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+  expect(invalid.headers()["cache-control"]).toBe("private, no-store");
+  expect(invalid.headers()["x-content-type-options"]).toBe("nosniff");
 });

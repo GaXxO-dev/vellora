@@ -34,6 +34,7 @@ export default {
     // this fetch hook returns. Wrapping it would discard that pending state.
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("X-Content-Type-Options", "nosniff");
     return response;
   },
 } satisfies Fetchable;
