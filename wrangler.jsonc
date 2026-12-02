@@ -1,7 +1,9 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "vellora",
+  "account_id": "172313ac8b361802ca128d312f4fddb6",
   "compatibility_date": "2026-11-01",
+  "kv_namespaces": [{ "binding": "SESSION", "id": "c1352247810943b4ab09d835f254dd9b" }],
   "observability": {
     "enabled": true,
     "redact_query_string": true,
@@ -20,6 +22,7 @@
     "EMAIL_MODE": "demo",
   },
   "previews": {
+    "kv_namespaces": [{ "binding": "SESSION", "id": "0ac91137993547ab9bc0fb39b577ce13" }],
     "observability": {
       "enabled": true,
       "redact_query_string": true,
@@ -41,6 +44,7 @@
   "env": {
     "local": {
       "name": "vellora-local",
+      "kv_namespaces": [{ "binding": "SESSION", "id": "0ac91137993547ab9bc0fb39b577ce13" }],
       "vars": {
         "APP_ENV": "local",
         "APP_MODE": "demo",
@@ -50,6 +54,7 @@
     },
     "test": {
       "name": "vellora-test",
+      "kv_namespaces": [{ "binding": "SESSION", "id": "0ac91137993547ab9bc0fb39b577ce13" }],
       "vars": {
         "APP_ENV": "test",
         "APP_MODE": "demo",
@@ -59,6 +64,7 @@
     },
     "staging": {
       "name": "vellora-staging",
+      "kv_namespaces": [{ "binding": "SESSION", "id": "8ce7351712fa4e81a5280d3a0f5f5cc6" }],
       "observability": {
         "enabled": true,
         "redact_query_string": true,

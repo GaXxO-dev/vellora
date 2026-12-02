@@ -2,8 +2,8 @@
 
 ## Phase 0 — in progress
 
-B08.2 (remote provisioning, preview and staging smoke) is **blocked pending
-separate approval**. No Cloudflare resources have been created or changed.
+B08.2 provisioning is partially complete. Preview and staging deployment and
+remote smoke remain **blocked pending separate approval and Access**.
 
 | Task | Status | Evidence / remaining work |
 | --- | --- | --- |
@@ -15,7 +15,36 @@ separate approval**. No Cloudflare resources have been created or changed.
 | B06 | Complete locally | Eight unit, two Workers and four Playwright tests passed; secret-free CI is configured but has not run on GitHub. |
 | B07 | Complete locally | `bun run test:commits` passed six cases; the existing executable hook was enabled locally and accepted a valid subject and rejected an invalid one. CI integration is unverified remotely. |
 | B08.1 | Complete locally | Environment schema, noindex, private caching and separate test artifact verified. Local, staging and production builds were inspected. SESSION namespace IDs, Access and remote isolation remain B08.2 prerequisites; GitHub CI has not run. |
-| B08.2 | Blocked | Separate approval, protected isolated resources and remote smoke are required. No deployment. |
+| B08.2 | Provisioning complete; deployment blocked | Three SESSION namespaces created and verified in the confirmed account. Access, a reviewed new SHA, CI and separate deployment approval remain required. |
+
+## B08.2 provisioning — 2026-12-02
+
+- The owner explicitly confirmed the sole Wrangler account (ID ending `fddb6`)
+  for Vellora. Wrangler 4.170.0 listed one unrelated existing KV namespace.
+  Created only `vellora-preview-sessions`, `vellora-staging-sessions`, and
+  `vellora-production-sessions`; a subsequent account-scoped list confirmed
+  all three names and distinct IDs. IDs are in `wrangler.jsonc`; no values were
+  written to the namespaces. No existing resource was changed or reused.
+- Source and generated artifacts explicitly bind these IDs. Local/test builds
+  use the preview ID as an emulation identifier and local workerd only; never
+  deploy local/test builds or use remote bindings for these environments.
+  Source types were regenerated; Preview is not a named Wrangler environment.
+- Production and staging generated configurations were checked against an
+  account and resource target manifest in `/tmp/opencode/vellora-approved-targets.json`.
+  Account-scoped remote listing separately confirmed existence and ownership.
+- `bun run cf:types:check`, `bun run build`, `CLOUDFLARE_ENV=staging bun run
+  build`, the deployment validator, `bun run check` (47 unit tests, 2 Workers
+  tests and 6 commit checks), and `bun run test:e2e` (14 tests) passed. The
+  first check failed formatting; it was corrected and the check passed.
+- PR #1 remains open on `feat/phase-0-bootstrap`, at
+  `2d7b4e08158558b663fc44fd45a850fb4afb6c04`; CI run 46867860311 passed
+  for that SHA. These binding changes are not committed and require review,
+  commit, push and a new successful CI run before any deployment.
+- Read-only deployment listings returned Cloudflare code 10007 for both
+  `vellora` and `vellora-staging`: neither Worker currently exists. The
+  workers.dev subdomain and account plan were not established by the available
+  read-only Wrangler checks. No Worker, Access application, token or deployment
+  was created. See `environment-readiness.md` for the exposure blocker.
 
 ## Commands actually run
 

@@ -79,4 +79,14 @@ export function validateDeploymentArtifacts(
   if (new Set(ids).size !== ids.length) {
     throw new Error("Preview, staging and production SESSION namespaces must be distinct");
   }
+  for (const [index, key] of [
+    "productionSessionId",
+    "previewSessionId",
+    "stagingSessionId",
+  ].entries()) {
+    const approved = targets[key];
+    if (typeof approved !== "string" || approved.toLowerCase() !== ids[index]) {
+      throw new Error("Generated SESSION target does not match the approved manifest");
+    }
+  }
 }

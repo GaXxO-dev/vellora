@@ -53,7 +53,13 @@ describe("non-production configuration", () => {
 });
 
 describe("strict predeployment validation of generated artifacts", () => {
-  const targets = { productionAccountId: "d".repeat(32), stagingAccountId: "e".repeat(32) };
+  const targets = {
+    productionAccountId: "d".repeat(32),
+    stagingAccountId: "e".repeat(32),
+    productionSessionId: "a".repeat(32),
+    previewSessionId: "b".repeat(32),
+    stagingSessionId: "c".repeat(32),
+  };
   const fixture = () => {
     const target = (environment: string, id: string) => ({
       vars: {
@@ -83,6 +89,23 @@ describe("strict predeployment validation of generated artifacts", () => {
     const { production, staging } = fixture();
     expect(() => validateDeploymentArtifacts(production, staging, targets)).not.toThrow();
   });
+
+  it.each(["production", "preview", "staging"] as const)(
+    "rejects a distinct but unapproved %s namespace",
+    (environment) => {
+      const { production, staging } = fixture();
+      const target =
+        environment === "preview"
+          ? production.previews
+          : environment === "staging"
+            ? staging
+            : production;
+      target.kv_namespaces[0].id = "f".repeat(32);
+      expect(() => validateDeploymentArtifacts(production, staging, targets)).toThrow(
+        /approved manifest/,
+      );
+    },
+  );
 
   it.each(["production", "preview", "staging"] as const)(
     "rejects missing and malformed %s SESSION ids",

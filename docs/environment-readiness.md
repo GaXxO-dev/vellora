@@ -1,23 +1,56 @@
 # Environment readiness
 
-Status: local configuration only. Remote provisioning, deployments, migrations
-and cleanup require separate approval.
+Status: three isolated SESSION namespaces provisioned in the owner-confirmed
+account. Deployments, Access changes, migrations and cleanup require separate
+approval.
 
 | Environment | Intended behavior | Current readiness |
 | --- | --- | --- |
-| Local / CI | Local workerd, fake payments, demo mail | Local bindings only; GitHub CI execution remains pending |
-| PR preview | Named Worker Preview, fake payments, demo mail | Blocked: explicit isolated session namespace, Access and remote isolation checks |
-| Staging | Independent Worker and resources, sandbox payments, demo mail | Blocked: resource IDs, Access and remote isolation checks |
-| Public demo | Independent Worker and resources, sandbox payments, demo mail | Not authorized or configured for deployment |
+| Local / CI | Local workerd, fake payments, demo mail | Emulated KV; CI passed for the prior SHA |
+| PR preview | Named Worker Preview, fake payments, demo mail | Namespace verified; blocked on Access, new reviewed SHA/CI and approval |
+| Staging | Independent Worker and resources, sandbox payments, demo mail | Namespace verified; blocked on Access, new reviewed SHA/CI and approval |
+| Public demo | Independent Worker and resources, sandbox payments, demo mail | Namespace verified; deployment not authorized |
 
-`wrangler.jsonc` contains environment mode placeholders, not remote resource
-identifiers. The adapter generates a `SESSION` KV binding with no explicit
-resource ID for the inspected production, staging and local builds, and a
-separate Preview configuration also references `SESSION` without an ID.
-The same binding name must point to separate, explicitly identified KV
-namespaces in preview, staging and production. No IDs are invented here.
-Inspect the final generated configuration and verify the actual resources
-before any approved deployment. Do not treat Version URLs as Worker Previews.
+`wrangler.jsonc` declares the three provider-verified remote IDs for `SESSION`.
+The Astro adapter preserved them in the generated production, Preview and
+staging artifacts. Local/test point at the Preview ID only as a local emulation
+identifier; never use `--remote` or deploy those builds. Inspect generated
+configuration and verify resources before any approved deployment. Do not treat
+Version URLs as Worker Previews.
+
+Explicit IDs prevent automatic KV creation for the current SESSION bindings,
+not for future undeclared or ID-less resources. The validator covers SESSION and
+modes, not every possible binding. Before every deployment, inspect all generated
+bindings and extend validation and tests before introducing other resource types;
+never deploy an ID-less auto-provisionable binding.
+
+Production and staging snapshots and the non-secret target manifest are local
+temporary files under `/tmp/opencode`, not deployable artifacts: relative paths
+change when snapshots are moved. Account-scoped provider listing independently
+verified namespace ownership and existence.
+
+Read-only Wrangler deployment listing reports both `vellora` and
+`vellora-staging` absent. Cloudflare documents Preview creation without a
+production deployment, but the per-Worker Access dashboard flow requires a
+selectable Worker. Whether a narrowly scoped hostname Access application can
+be created and enforced before either Worker exists must be verified by the
+owner in the dashboard. Do not deploy until the exact pre-protection mechanism
+is confirmed; if impossible, stop and request a separately approved minimal
+exposure sequence. Never enable account-wide Access or affect unrelated apps.
+The workers.dev subdomain and plan remain unverified; URLs cannot yet be
+determined exactly. Review Workers, KV, Access and observability quotas/costs.
+
+After separate approval and all gates, rebuild the reviewed, CI-passing SHA
+for production and validate its generated configuration before the proposed
+Preview command:
+`bun run wrangler preview --config dist/server/wrangler.json --name pr-1 --worker-name vellora --ignore-base-config`.
+Wrangler 4.170.0 supports the flag to ignore dashboard Preview Base settings;
+this secret-free bootstrap does not need Base secrets. Verify effective bindings
+and secret behavior in the approved smoke rather than assuming this flag proves
+isolation. For staging, rebuild with `CLOUDFLARE_ENV=staging bun run build`,
+revalidate the generated staging artifact, then, only after separate approval:
+`bun run wrangler deploy --config dist/server/wrangler.json`.
+Do not pass `--env` to the generated staging configuration.
 
 The adapter uses `imageService: "compile"`; the inspected local, staging and
 production builds no longer generate an `IMAGES` binding. On-demand images use
@@ -33,16 +66,18 @@ release decision. Cloudflare Access is a remote prerequisite, not a local
 control, and noindex is not authentication. Static asset headers must be
 reviewed separately if assets bypass the Worker.
 
-Before B08.2, agree on the exact reviewed SHA, account and resource ownership,
+Before B08.2 deployment, agree on the exact reviewed SHA, account and resource ownership,
 preview name, resource isolation, Access policy, noindex behavior, credentials,
 cost and cleanup plan. Verify that trusted-only deployment CI has an approved
 scope, uses no production resources, and that staging has separate bindings.
-Then request separate approval for each intended remote provisioning, preview,
-staging and cleanup operation. No cloud actions have been taken.
+Then request separate approval for each intended preview, staging and cleanup
+operation. Only the three approved SESSION namespaces have been provisioned.
 
-## Proposed manual B08.2 procedure — not executed
+## Historical proposed manual B08.2 procedure
 
-This is a review and approval plan, not permission to run it. Values in angle
+This historical plan predates provisioning; statements about absent resources
+and pending GitHub CI describe that earlier point in time. This is a review and
+approval plan, not permission to run it. Values in angle
 brackets are placeholders, not actual resource names or IDs. Stop on any
 unexpected target, missing permission, cost, failure or isolation ambiguity;
 record the blocker and seek approval rather than improvising. No remote command
@@ -126,8 +161,7 @@ responses must never be shared across users. Catalog caching is not implemented.
 
 The local predeployment validator requires three distinct explicit `SESSION`
 IDs, including production, even when only Preview and staging are targeted.
-Until a real production namespace is separately approved and identified, this
-strict gate remains blocked; do not substitute a placeholder ID.
+The real IDs now satisfy that structural gate; other deployment gates remain.
 
 ## Proposed commands after individual approvals
 
@@ -167,9 +201,8 @@ Never put credentials in the commands, logs or manifest.
 ## Binding types and generated configuration
 
 `bun run cf:types` reads the source `wrangler.jsonc`, not the adapter's
-generated Worker configuration. The source currently does not declare
-`SESSION`, which Astro injects during the build; the source-generated base
-environment therefore does not include that binding. Wrangler also treats
+generated Worker configuration. The source now declares `SESSION`; regenerated
+source types include that binding. Wrangler also treats
 `previews` as Preview configuration, not `env.preview`: in Wrangler 4.170.0
 `wrangler types --env preview` fails because no named environment exists.
 Consequently, its source-generated `APP_ENV` union does not cover Preview.
@@ -180,7 +213,7 @@ validated modes. Astro owns its session binding, so application code does not
 need to access `SESSION` directly. Do not manually edit generated declarations
 or assert that a source-generated environment represents Preview.
 
-After approved binding configuration is available, regenerate types from the
+After further binding configuration changes, regenerate types from the
 actual reviewed source or generated Worker configuration for the intended
 environment, inspect the output in isolation and confirm how Preview bindings
 are represented before consuming them. The diagnostic command

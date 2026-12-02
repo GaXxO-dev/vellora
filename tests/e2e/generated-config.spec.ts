@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { parseConfigFileTextToJson } from "typescript";
 import { validateDeploymentArtifacts } from "../../src/server/deployment-validation";
 
 type GeneratedConfig = {
@@ -31,8 +32,14 @@ test("the built test Worker has safe, explicit modes", () => {
   expect(config.kv_namespaces).toContainEqual(expect.objectContaining({ binding: "SESSION" }));
 });
 
-test("the separate production build preserves preview isolation placeholders", () => {
+test("the separate production build preserves explicit production and preview SESSION IDs", () => {
   const config = JSON.parse(readFileSync("dist/server/wrangler.json", "utf8")) as GeneratedConfig;
+  const source = parseConfigFileTextToJson(
+    "wrangler.jsonc",
+    readFileSync("wrangler.jsonc", "utf8"),
+  );
+  expect(source.error).toBeUndefined();
+  const input = source.config as GeneratedConfig;
   expect(config.name).toBe("vellora");
   expect(config.vars).toMatchObject({
     APP_ENV: "production",
@@ -48,10 +55,11 @@ test("the separate production build preserves preview isolation placeholders", (
   });
   expect(config.images).toBeUndefined();
   expect(config.previews.images).toBeUndefined();
-  expect(config.kv_namespaces).toContainEqual(expect.objectContaining({ binding: "SESSION" }));
-  expect(config.previews.kv_namespaces).toContainEqual(
-    expect.objectContaining({ binding: "SESSION" }),
-  );
+  expect(config.kv_namespaces).toEqual(input.kv_namespaces);
+  expect(config.previews.kv_namespaces).toEqual(input.previews.kv_namespaces);
+  expect(config.kv_namespaces?.[0].id).toMatch(/^[a-f0-9]{32}$/);
+  expect(config.previews.kv_namespaces?.[0].id).toMatch(/^[a-f0-9]{32}$/);
+  expect(config.kv_namespaces?.[0].id).not.toBe(config.previews.kv_namespaces?.[0].id);
 });
 
 test("the built artifact fails the strict remote gate when its SESSION id is removed", () => {
@@ -76,6 +84,9 @@ test("the built artifact fails the strict remote gate when its SESSION id is rem
     validateDeploymentArtifacts(production, staging, {
       productionAccountId: "d".repeat(32),
       stagingAccountId: "e".repeat(32),
+      productionSessionId: "a".repeat(32),
+      previewSessionId: "b".repeat(32),
+      stagingSessionId: "c".repeat(32),
     }),
   ).toThrow(/SESSION/);
 });
