@@ -1,0 +1,21 @@
+---
+import AccordionPrimitive from "@starwind-ui/astro/accordion";
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+  value: string;
+  disabled?: boolean;
+};
+
+const { value, disabled = false, class: className, ...rest } = Astro.props;
+---
+
+<AccordionPrimitive.Item
+  class:list={["vellora-accordion__item", className]}
+  value={value}
+  disabled={disabled}
+  {...rest}
+  data-slot="accordion-item"
+>
+  <slot />
+</AccordionPrimitive.Item>

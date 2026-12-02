@@ -1,0 +1,49 @@
+---
+import { ClientRouter } from "astro:transitions";
+import { ThemeInitScript } from "@starwind-ui/astro/theme";
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Vellora, una tienda ficticia de muebles y decoración." />
+    <title>{title} — Vellora</title>
+    <ThemeInitScript />
+    <ClientRouter fallback="swap" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">
+      Saltar al contenido
+    </a>
+    <header class="site-header">
+      <a class="wordmark" href="/" aria-label="Vellora, inicio">
+        vellora<span>.</span>
+      </a>
+      <nav aria-label="Navegación principal">
+        <a href="/" aria-current={Astro.url.pathname === "/" ? "page" : undefined}>
+          Inicio
+        </a>
+        <a href="/acerca" aria-current={Astro.url.pathname === "/acerca" ? "page" : undefined}>
+          El proyecto
+        </a>
+      </nav>
+    </header>
+    <main id="contenido">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <span>Vellora · proyecto de portfolio</span>
+      <span>Una tienda ficticia, sin ventas reales.</span>
+    </footer>
+  </body>
+</html>

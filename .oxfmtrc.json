@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "astro": true,
+  "ignorePatterns": [
+    "dist",
+    ".test-dist",
+    ".astro",
+    ".wrangler",
+    "worker-configuration.d.ts",
+    "playwright-report",
+    "test-results",
+    "bun.lock",
+    "docs/**",
+    ".opencode/**",
+    "README.md",
+    "AGENTS.md"
+  ]
+}

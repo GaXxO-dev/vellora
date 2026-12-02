@@ -1,0 +1,5 @@
+# Local-only examples. Do not put credentials in this file.
+APP_ENV=local
+APP_MODE=demo
+PAYMENTS_MODE=fake
+EMAIL_MODE=demo

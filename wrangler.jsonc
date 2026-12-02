@@ -1,0 +1,81 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "vellora",
+  "compatibility_date": "2026-11-01",
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 0.1,
+      "invocation_logs": false,
+      "persist": true,
+    },
+    "traces": { "enabled": false },
+  },
+  "vars": {
+    "APP_ENV": "production",
+    "APP_MODE": "demo",
+    "PAYMENTS_MODE": "sandbox",
+    "EMAIL_MODE": "demo",
+  },
+  "previews": {
+    "observability": {
+      "enabled": true,
+      "redact_query_string": true,
+      "logs": {
+        "enabled": true,
+        "head_sampling_rate": 0.1,
+        "invocation_logs": false,
+        "persist": true,
+      },
+      "traces": { "enabled": false },
+    },
+    "vars": {
+      "APP_ENV": "preview",
+      "APP_MODE": "demo",
+      "PAYMENTS_MODE": "fake",
+      "EMAIL_MODE": "demo",
+    },
+  },
+  "env": {
+    "local": {
+      "name": "vellora-local",
+      "vars": {
+        "APP_ENV": "local",
+        "APP_MODE": "demo",
+        "PAYMENTS_MODE": "fake",
+        "EMAIL_MODE": "demo",
+      },
+    },
+    "test": {
+      "name": "vellora-test",
+      "vars": {
+        "APP_ENV": "test",
+        "APP_MODE": "demo",
+        "PAYMENTS_MODE": "fake",
+        "EMAIL_MODE": "demo",
+      },
+    },
+    "staging": {
+      "name": "vellora-staging",
+      "observability": {
+        "enabled": true,
+        "redact_query_string": true,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 0.1,
+          "invocation_logs": false,
+          "persist": true,
+        },
+        "traces": { "enabled": false },
+      },
+      "vars": {
+        "APP_ENV": "staging",
+        "APP_MODE": "demo",
+        "PAYMENTS_MODE": "sandbox",
+        "EMAIL_MODE": "demo",
+      },
+    },
+  },
+}
