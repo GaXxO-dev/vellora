@@ -2,12 +2,17 @@
 
 ## Staging automation — prepared, activation disabled
 
+The first controlled automated staging run deployed successfully but its Access
+smoke failed; the owner subsequently reported saving a previously unsaved
+Service Auth policy. The cause remains unconfirmed and activation is `false`.
+See `progress.md` for the exact run, SHA, version and evidence.
+
 The current scope is staging automation only. Secret-free CI and manually
 protected Worker Previews have operated successfully; automatic Preview
 deployment and cleanup are deferred. Production remains undeployed.
 `ci.yml` calls the reusable staging workflow after checks succeed for a push to
 main only if repository variable `STAGING_DEPLOY_ENABLED` is exactly `true`.
-It is currently unset. Do not enable it until the separate activation review,
+It is currently `false`. Do not enable it until the separate activation review,
 protected environment setup and first-deployment approval below are complete.
 GitHub expression comparisons are case-insensitive, so the build additionally
 checks the value case-sensitively before checkout or any deployment work.
@@ -142,6 +147,42 @@ revoke it when no longer needed. No Service Auth policy has been configured.
    SHA, or use a newly checked main commit. The pre-deployment SHA gate rejects
    old runs. If main changed during deployment, inspect staging and deploy the
    latest CI-passing main SHA after approval.
+
+### Smoke-only investigation
+
+The original failed job `144159660026` in run `47079231815` is a leaf job.
+GitHub documents that a specific job rerun also reruns dependent jobs, not
+successful prerequisites. However, the separately approved job-specific
+rerun of this reusable workflow produced attempt 2 with the caller `staging`
+job skipped while `STAGING_DEPLOY_ENABLED=false`. The smoke did not run and no
+new deploy occurred. Do not rely on that rerun to exercise smoke while the
+gate is disabled, and do not enable the gate or rerun deploy as a workaround.
+
+The improved smoke uses fixed check identifiers and failure categories, optional
+bounded HTTP statuses and boolean validity only. It never logs URLs, headers,
+cookies, bodies, credentials or raw exception messages. The manual
+`.github/workflows/staging-smoke.yml` runs only on a trusted `main`
+`workflow_dispatch` and uses the protected `staging` environment, pinned Bun
+and actions, and the same `vellora-staging` concurrency group as deployment.
+It uses only `SMOKE_ORIGIN`, `ACCESS_TEAM_HOST`, `CF_ACCESS_CLIENT_ID` and
+`CF_ACCESS_CLIENT_SECRET`, never a deployment API token. The smoke script
+requires the exact reviewed staging origin; the dispatch accepts no target
+input. The environment's branch restriction must remain configured because a
+workflow file on an untrusted branch could otherwise be altered.
+
+After review, merge and separate owner approval, run:
+
+```sh
+gh workflow run staging-smoke.yml --repo GaXxO-dev/vellora --ref main
+```
+
+Inspect the resulting run and structured diagnostics without sharing secrets.
+This tests the **currently deployed application**, which is not necessarily the
+commit containing the smoke script. Record the deployed Worker version
+separately. This workflow does not build, deploy or roll back, and it does not
+depend on `STAGING_DEPLOY_ENABLED`. Shared concurrency does not cancel an active
+run; GitHub may replace an existing pending run in the group. The workflow has
+not yet been executed and must not be dispatched before approval.
 
 Activation requires reviewed implementation and CI, protected environment,
 scoped-token permission tests, Access Service Auth, owner approval, and an

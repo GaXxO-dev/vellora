@@ -2,10 +2,47 @@
 
 ## Phase 0 — in progress
 
+## First automated staging deployment — smoke investigation
+
+- CI run `47077714667` passed checks and build but failed before deploy because
+  the pinned download action extracted the artifact inside a named directory.
+  PR #3 corrected the path handling; no Worker version was deployed in that run.
+- CI run `47079231815` deployed `vellora-staging` from
+  `708fcef7eae617c1059d7f209121fd1b576eefa7`, Worker version
+  `86d55d71-2859-42bb-a7e2-6e4871b43015`. Checks, build, artifact verification,
+  staging target validation, freshness checks and Wrangler deployment passed.
+  The Access smoke job failed with the generic message `Access or remote smoke
+  failed`; it did not identify an assertion or HTTP status. No rollback occurred.
+- The owner subsequently reported that the staging Service Auth policy had not
+  been saved before the smoke and has now been saved. This is a plausible cause,
+  not proof that the smoke failed at Access authentication. The repository
+  activation variable was set back to `false`; no additional deployment has
+  been performed.
+- A separately approved rerun of only job `144159660026` produced attempt 2 of
+  run `47079231815`. GitHub skipped the reusable caller `staging` while the gate
+  was `false`; no smoke ran and no deployment was repeated. A different
+  smoke-only execution method needs separate review and approval.
+- A manual, main-restricted staging-only smoke workflow is prepared for review
+  with no deployment token or resource modification steps. It checks the
+  currently deployed Worker, not necessarily the smoke script's source
+  revision. Local `bun run check` passed 89 unit tests, 2 Workers tests and
+  6 commit checks; actionlint 1.7.7 and `git diff --check` passed. It has not
+  been dispatched or remotely verified.
+- Safe diagnostics were added locally with predefined check and failure codes,
+  bounded HTTP status fields and no raw response or exception data. Local
+  verification passed `bun run check` (87 unit tests, 2 Workers and 6 commit
+  checks), `bun run build`, `bun run test:e2e` (14 tests), and `git diff --check`.
+  This does not constitute a successful remote smoke.
+- Service-token authentication events are non-identity events. Cloudflare's
+  current documentation directs those to GraphQL analytics rather than the
+  dashboard's identity authentication viewer; suitable access has not been
+  established here. Access logs need not contain malformed headers or unknown
+  Client IDs, so missing events alone cannot rule out an authentication issue.
+
 ## Deployment automation preparation
 
 Staging-only reusable automation is being reviewed; automatic Preview and
-cleanup remain hard disabled. The repository activation variable is unset.
+cleanup remain hard disabled. The repository activation variable is `false`.
 The workflow builds the CI-passed main SHA without cloud credentials, verifies
 the bounded artifact and protected target on a separate runner, checks current
 main and deploys to staging, then runs Access smoke on another runner. Reviewed
@@ -13,10 +50,10 @@ trust anchors are in `src/server/deployment-targets.ts`. The legacy validator
 is retained for manual production/Preview checks; the workflow calls the new
 staging-specific validator.
 
-No cloud resources, credentials, Access policies or GitHub environments were
-created, and this automation has not run remotely. Access smoke has mock tests
-only. Before activation, review its credential boundary, configure the
-environment and approve a scoped-token first run. See `deployment-strategy.md`
+During the original local preparation, no cloud resources, credentials, Access
+policies or GitHub environments were created. Since then, the owner configured
+the staging environment and dedicated credentials, and the controlled remote
+run above deployed successfully but failed smoke. See `deployment-strategy.md`
 for prerequisites, token-header risk, version recording and recovery.
 Local verification: `bun run check` passed 67 unit tests, 2 Workers tests and
 6 commit checks; `bun run build`, the staging build, `bun run test:e2e` (14

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { expect, it } from "vitest";
 
 it("downloads the expected artifact ID directly into the verified directory", () => {
@@ -7,4 +8,45 @@ it("downloads the expected artifact ID directly into the verified directory", ()
     /artifact-ids: \$\{\{ needs\.build\.outputs\.artifact_id \}\}\s+path: \$\{\{ runner\.temp \}\}\/download\s+merge-multiple: true/,
   );
   expect(workflow).toContain('"$RUNNER_TEMP/download/staging.tar.gz"');
+});
+
+it("restricts manual smoke to the trusted main dispatch without deploy credentials", () => {
+  const workflow = readFileSync(".github/workflows/staging-smoke.yml", "utf8");
+  expect(workflow).toMatch(/on:\s+workflow_dispatch:\s+permissions:/);
+  expect(workflow).toContain("github.event_name == 'workflow_dispatch'");
+  expect(workflow).toContain("github.repository == 'GaXxO-dev/vellora'");
+  expect(workflow).toContain("github.ref == 'refs/heads/main'");
+  expect(workflow).toContain('test "$GITHUB_EVENT_NAME" = workflow_dispatch');
+  expect(workflow).toContain('test "$GITHUB_REPOSITORY" = GaXxO-dev/vellora');
+  expect(workflow).toContain('test "$GITHUB_REF" = refs/heads/main');
+  expect(workflow).toMatch(
+    /environment: staging\s+concurrency:\s+group: vellora-staging\s+cancel-in-progress: false/,
+  );
+  expect(workflow).toContain("bun run scripts/smoke-access.ts");
+  expect(workflow).not.toContain("CLOUDFLARE_API_TOKEN");
+  expect(workflow).not.toContain("STAGING_DEPLOY_ENABLED");
+  expect(workflow).not.toMatch(
+    /workflow_call|pull_request|inputs:|wrangler|bun install|bun run build/,
+  );
+});
+
+it("fails the case-sensitive guard for non-main or untrusted events and repositories", () => {
+  const workflow = readFileSync(".github/workflows/staging-smoke.yml", "utf8");
+  const guard = workflow.match(
+    /- name: Require exact trusted dispatch\s+run: \|\n((?: {10}.+\n)+)/,
+  )?.[1];
+  expect(guard).toBeDefined();
+  if (!guard) throw new Error("Missing dispatch guard");
+  const base = {
+    GITHUB_EVENT_NAME: "workflow_dispatch",
+    GITHUB_REPOSITORY: "GaXxO-dev/vellora",
+    GITHUB_REF: "refs/heads/main",
+  };
+  const run = (changes: Record<string, string>) =>
+    spawnSync("bash", ["-c", guard], { env: { ...process.env, ...base, ...changes } }).status;
+  expect(run({})).toBe(0);
+  expect(run({ GITHUB_EVENT_NAME: "pull_request" })).not.toBe(0);
+  expect(run({ GITHUB_REF: "refs/heads/feature" })).not.toBe(0);
+  expect(run({ GITHUB_REF: "refs/heads/MAIN" })).not.toBe(0);
+  expect(run({ GITHUB_REPOSITORY: "fork/vellora" })).not.toBe(0);
 });

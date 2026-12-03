@@ -1,4 +1,4 @@
-import { smokeAccess } from "../src/server/access-smoke";
+import { formatSmokeDiagnostic, smokeAccess, SmokeFailure } from "../src/server/access-smoke";
 
 try {
   await smokeAccess(
@@ -6,10 +6,13 @@ try {
     process.env.ACCESS_TEAM_HOST ?? "",
     process.env.CF_ACCESS_CLIENT_ID ?? "",
     process.env.CF_ACCESS_CLIENT_SECRET ?? "",
+    fetch,
+    (diagnostic) => console.log(formatSmokeDiagnostic(diagnostic)),
   );
-  console.log("Access and remote smoke passed.");
-} catch {
-  // Never print request, response, redirect URL, credentials or exception details.
-  console.error("Access or remote smoke failed.");
+} catch (error) {
+  if (!(error instanceof SmokeFailure))
+    console.error(
+      formatSmokeDiagnostic({ check: "internal", result: "fail", code: "INTERNAL_ERROR" }),
+    );
   process.exitCode = 1;
 }
