@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { api } from "../../src/server/api/routes";
+import { api } from "@/server/api/routes";
 
 describe("Hono API in workerd", () => {
   it("handles parallel requests independently with unique request IDs", async () => {

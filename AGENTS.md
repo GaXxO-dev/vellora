@@ -15,6 +15,8 @@ Build Vellora, a functional furniture and decoration portfolio ecommerce, never 
 
 - Bun is the sole package manager. Use `bun install`, `bun add`, `bun remove`, `bunx` and `bun run <script>`; never use npm, npx, pnpm or Yarn for project commands. Commit only `bun.lock`; pin the verified Bun version in package.json and CI. Retain supported Node.js for tooling and workerd for the application; do not force Bun as runtime. Run Vitest using `bun run test`, not the built-in `bun test`. Review dependency lifecycle scripts before granting trust.
 - Vellora is the fixed brand name; use `vellora` as repository/package slug. Follow docs/brand-direction.md; avoid stock template styling.
+- Centralize reusable project-specific absolute URLs, repository identifiers and deployment targets rather than scattering literals. Reviewed non-secret deployment trust anchors belong in `src/server/deployment-targets.ts`; never replace them with caller-controlled values or expose secrets. Provider configuration and pre-checkout workflow authorization may require independent literals: retain those security boundaries and add drift tests. Independent negative fixtures and historical evidence are not configuration.
+- Use `@/` for cross-directory imports from `src/`; same-directory relative imports are fine. `tsconfig.json` is the alias source; verify resolution in each tool/runtime before using it, and keep standalone scripts and configurations compatible with their actual runtime. Aliases do not relax server/browser boundaries.
 
 ## Workflow
 1. Inspect repository and installed versions; read relevant docs and skills. Ask the architect for a plan for nontrivial changes; keep scope to one phase/task.

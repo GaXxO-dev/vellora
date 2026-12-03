@@ -3,7 +3,7 @@ import { Hono, type Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { reportDiagnostic } from "../diagnostics";
+import { reportDiagnostic } from "@/server/diagnostics";
 import {
   issueSmokeToken,
   smokeCookie,
@@ -11,7 +11,7 @@ import {
   smokeEnabled,
   smokeExtraCookie,
   validateSmokeToken,
-} from "../session-smoke";
+} from "@/server/session-smoke";
 
 type ApiEnv = {
   Variables: {

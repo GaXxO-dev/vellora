@@ -7,7 +7,7 @@ import {
   smokeEnabled,
   smokeExtraCookie,
   validateSmokeToken,
-} from "../../server/session-smoke";
+} from "@/server/session-smoke";
 
 export const prerender = false;
 

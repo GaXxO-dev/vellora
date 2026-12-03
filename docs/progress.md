@@ -1,5 +1,39 @@
 # Progress
 
+## Phase 0 follow-up — source aliases and target inventory
+
+- PRD P13; roadmap B02/B06/B08 maintenance, not a new product capability.
+  Inventoried executable source, scripts, workflows and tests for project
+  URLs and deployment identifiers. Runtime trust anchors were already
+  centralized in `src/server/deployment-targets.ts`; the smoke test now reuses
+  the reviewed origin while retaining an independent exact-value assertion.
+  Workflow authorization literals and Wrangler provider configuration remain
+  independent security/configuration boundaries; tests check workflow guards
+  against the reviewed repository. Synthetic negative fixtures and historical
+  evidence remain independent. No cloud configuration was changed.
+- Added `@/*` to `tsconfig.json`, enabled the installed Vite resolver in both
+  standalone Vitest configs, and migrated cross-directory application imports
+  plus representative unit and workerd tests. Same-directory imports and
+  standalone scripts remain relative; CSS and other tool runtimes have not
+  been verified for aliases. Browser code still imports server types only.
+  The shared Astro layout also imports the global stylesheet through `@/`;
+  this does not establish alias resolution inside CSS files.
+  Astro documents tsconfig aliases at
+  https://docs.astro.build/en/guides/imports/#aliases; Vite documents its
+  resolver at https://vite.dev/config/shared-options.html#resolve-tsconfigpaths.
+- Verification: `bun run check` passed (91 unit tests, 2 Workers tests, 6
+  commit checks, format, lint, Astro Check and generated types); the first
+  attempt stopped on formatting in two tests, corrected before the passing
+  run. `bun run build` passed. `bun run test:e2e` passed all 14 tests; expected
+  invalid-configuration diagnostic logs occurred in the fail-closed test.
+  These local checks do not verify remote workflow execution or resources.
+- A read-only reviewer found no actionable regression in the inspected files,
+  but could not access the Git diff in its environment, so this is not a full
+  independent diff review. Workflow drift tests inspect text, not the semantic
+  effectiveness of GitHub job guards; retain independent workflow review.
+- Next: review the diff and retain normal approval gates; Phase 1 planning
+  remains the next roadmap phase. No commit, push or deployment was made.
+
 ## Phase 0 — complete
 
 Phase 0 bootstrap is complete. Protected staging automation is operational,
