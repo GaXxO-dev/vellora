@@ -21,16 +21,22 @@ and the owner confirmed authenticated access. B08.2 is complete for the
 bootstrap, but no remote KV marker or concurrency isolation test was performed.
 Production remains undeployed.
 
-Automation preparation is deliberately disabled and not remotely verified.
-See `deployment-strategy.md` for the Preview credential boundary, proposed
-Worker-scoped staging token, Access Service Auth setup and activation blockers.
-No token or GitHub environment was created.
+The owner configured the restricted `staging` GitHub environment and dedicated
+credentials. Automated run `47079231815` deployed staging SHA
+`708fcef7eae617c1059d7f209121fd1b576eefa7`, Worker version
+`86d55d71-2859-42bb-a7e2-6e4871b43015`, but its smoke failed. After the owner
+reported correcting the unsaved Service Auth policy, manual smoke run
+`47092011528` passed all 25 checks against that existing version. A read-only
+Cloudflare status check confirmed it served 100% of staging traffic.
+`STAGING_DEPLOY_ENABLED` is now `true`; the separate manual smoke is not evidence
+that the original deployment run passed end-to-end. Preview automation and
+cleanup remain deferred, and production remains undeployed.
 
 | Environment | Intended behavior | Current readiness |
 | --- | --- | --- |
 | Local / CI | Local workerd, fake payments, demo mail | Emulated KV; CI passed for the prior SHA |
 | PR preview | Named Worker Preview, fake payments, demo mail | `pr-1` deployed and Access checked; later deployments require approval |
-| Staging | Independent Worker and resources, sandbox payments, demo mail | Deployed from CI-passing main; Access and bootstrap smoke verified |
+| Staging | Independent Worker and resources, sandbox payments, demo mail | Automated deployment and later manual Access smoke verified separately |
 | Public demo | Independent Worker and resources, sandbox payments, demo mail | Namespace verified; deployment not authorized |
 
 `wrangler.jsonc` declares the three provider-verified remote IDs for `SESSION`.
