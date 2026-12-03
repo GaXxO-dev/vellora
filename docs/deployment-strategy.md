@@ -2,12 +2,17 @@
 
 ## Staging automation — prepared, activation disabled
 
+The first controlled automated staging run deployed successfully but its Access
+smoke failed; the owner subsequently reported saving a previously unsaved
+Service Auth policy. The cause remains unconfirmed and activation is `false`.
+See `progress.md` for the exact run, SHA, version and evidence.
+
 The current scope is staging automation only. Secret-free CI and manually
 protected Worker Previews have operated successfully; automatic Preview
 deployment and cleanup are deferred. Production remains undeployed.
 `ci.yml` calls the reusable staging workflow after checks succeed for a push to
 main only if repository variable `STAGING_DEPLOY_ENABLED` is exactly `true`.
-It is currently unset. Do not enable it until the separate activation review,
+It is currently `false`. Do not enable it until the separate activation review,
 protected environment setup and first-deployment approval below are complete.
 GitHub expression comparisons are case-insensitive, so the build additionally
 checks the value case-sensitively before checkout or any deployment work.
@@ -142,6 +147,28 @@ revoke it when no longer needed. No Service Auth policy has been configured.
    SHA, or use a newly checked main commit. The pre-deployment SHA gate rejects
    old runs. If main changed during deployment, inspect staging and deploy the
    latest CI-passing main SHA after approval.
+
+### Smoke-only investigation
+
+The original failed job `144159660026` in run `47079231815` is a leaf job: it
+depends on deploy but has no jobs depending on it. GitHub documents that
+rerunning a specific job also reruns jobs that depend on it, not its successful
+prerequisites. After separate approval, a job-specific rerun of that smoke job
+is therefore the proposed non-deploying check; do not rerun the entire workflow
+or the deploy job. Keep the staging activation variable `false` and verify the
+selected job and run before execution. GitHub documents that a job rerun of a
+reusable workflow uses the original run's workflow commit, so that rerun uses
+the original generic smoke diagnostics, not the improvements in this branch.
+If the rerun fails, it still will not reveal a detailed cause.
+
+The improved smoke uses fixed check identifiers and failure categories, optional
+bounded HTTP statuses and boolean validity only. It never logs URLs, headers,
+cookies, bodies, credentials or raw exception messages. To use the improved
+script against the existing Worker without a deploy, use securely supplied
+temporary Access credentials locally, or propose a separately reviewed and
+approved main-only smoke workflow that has no Cloudflare deployment token or
+resource modification capability. Do not execute such a workflow without
+separate approval.
 
 Activation requires reviewed implementation and CI, protected environment,
 scoped-token permission tests, Access Service Auth, owner approval, and an
