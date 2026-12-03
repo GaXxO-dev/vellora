@@ -101,6 +101,7 @@ jobs:
         with:
           artifact-ids: ${{ needs.build.outputs.artifact_id }}
           path: ${{ runner.temp }}/download
+          merge-multiple: true
       - name: Verify artifact and protected target
         env:
           SOURCE_SHA: ${{ github.sha }}
