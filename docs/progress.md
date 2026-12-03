@@ -16,8 +16,12 @@
 - The owner subsequently reported that the staging Service Auth policy had not
   been saved before the smoke and has now been saved. This is a plausible cause,
   not proof that the smoke failed at Access authentication. The repository
-  activation variable was set back to `false`; no smoke rerun or new deployment
-  has been performed.
+  activation variable was set back to `false`; no additional deployment has
+  been performed.
+- A separately approved rerun of only job `144159660026` produced attempt 2 of
+  run `47079231815`. GitHub skipped the reusable caller `staging` while the gate
+  was `false`; no smoke ran and no deployment was repeated. A different
+  smoke-only execution method needs separate review and approval.
 - Safe diagnostics were added locally with predefined check and failure codes,
   bounded HTTP status fields and no raw response or exception data. Local
   verification passed `bun run check` (87 unit tests, 2 Workers and 6 commit

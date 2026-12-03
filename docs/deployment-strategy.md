@@ -150,16 +150,13 @@ revoke it when no longer needed. No Service Auth policy has been configured.
 
 ### Smoke-only investigation
 
-The original failed job `144159660026` in run `47079231815` is a leaf job: it
-depends on deploy but has no jobs depending on it. GitHub documents that
-rerunning a specific job also reruns jobs that depend on it, not its successful
-prerequisites. After separate approval, a job-specific rerun of that smoke job
-is therefore the proposed non-deploying check; do not rerun the entire workflow
-or the deploy job. Keep the staging activation variable `false` and verify the
-selected job and run before execution. GitHub documents that a job rerun of a
-reusable workflow uses the original run's workflow commit, so that rerun uses
-the original generic smoke diagnostics, not the improvements in this branch.
-If the rerun fails, it still will not reveal a detailed cause.
+The original failed job `144159660026` in run `47079231815` is a leaf job.
+GitHub documents that a specific job rerun also reruns dependent jobs, not
+successful prerequisites. However, the separately approved job-specific
+rerun of this reusable workflow produced attempt 2 with the caller `staging`
+job skipped while `STAGING_DEPLOY_ENABLED=false`. The smoke did not run and no
+new deploy occurred. Do not rely on that rerun to exercise smoke while the
+gate is disabled, and do not enable the gate or rerun deploy as a workaround.
 
 The improved smoke uses fixed check identifiers and failure categories, optional
 bounded HTTP statuses and boolean validity only. It never logs URLs, headers,
