@@ -160,12 +160,29 @@ gate is disabled, and do not enable the gate or rerun deploy as a workaround.
 
 The improved smoke uses fixed check identifiers and failure categories, optional
 bounded HTTP statuses and boolean validity only. It never logs URLs, headers,
-cookies, bodies, credentials or raw exception messages. To use the improved
-script against the existing Worker without a deploy, use securely supplied
-temporary Access credentials locally, or propose a separately reviewed and
-approved main-only smoke workflow that has no Cloudflare deployment token or
-resource modification capability. Do not execute such a workflow without
-separate approval.
+cookies, bodies, credentials or raw exception messages. The manual
+`.github/workflows/staging-smoke.yml` runs only on a trusted `main`
+`workflow_dispatch` and uses the protected `staging` environment, pinned Bun
+and actions, and the same `vellora-staging` concurrency group as deployment.
+It uses only `SMOKE_ORIGIN`, `ACCESS_TEAM_HOST`, `CF_ACCESS_CLIENT_ID` and
+`CF_ACCESS_CLIENT_SECRET`, never a deployment API token. The smoke script
+requires the exact reviewed staging origin; the dispatch accepts no target
+input. The environment's branch restriction must remain configured because a
+workflow file on an untrusted branch could otherwise be altered.
+
+After review, merge and separate owner approval, run:
+
+```sh
+gh workflow run staging-smoke.yml --repo GaXxO-dev/vellora --ref main
+```
+
+Inspect the resulting run and structured diagnostics without sharing secrets.
+This tests the **currently deployed application**, which is not necessarily the
+commit containing the smoke script. Record the deployed Worker version
+separately. This workflow does not build, deploy or roll back, and it does not
+depend on `STAGING_DEPLOY_ENABLED`. Shared concurrency does not cancel an active
+run; GitHub may replace an existing pending run in the group. The workflow has
+not yet been executed and must not be dispatched before approval.
 
 Activation requires reviewed implementation and CI, protected environment,
 scoped-token permission tests, Access Service Auth, owner approval, and an

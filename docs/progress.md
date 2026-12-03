@@ -22,6 +22,12 @@
   run `47079231815`. GitHub skipped the reusable caller `staging` while the gate
   was `false`; no smoke ran and no deployment was repeated. A different
   smoke-only execution method needs separate review and approval.
+- A manual, main-restricted staging-only smoke workflow is prepared for review
+  with no deployment token or resource modification steps. It checks the
+  currently deployed Worker, not necessarily the smoke script's source
+  revision. Local `bun run check` passed 89 unit tests, 2 Workers tests and
+  6 commit checks; actionlint 1.7.7 and `git diff --check` passed. It has not
+  been dispatched or remotely verified.
 - Safe diagnostics were added locally with predefined check and failure codes,
   bounded HTTP status fields and no raw response or exception data. Local
   verification passed `bun run check` (87 unit tests, 2 Workers and 6 commit
