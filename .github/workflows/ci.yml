@@ -62,3 +62,14 @@ jobs:
             playwright-report/
             test-results/
           if-no-files-found: ignore
+
+  staging:
+    needs: checks
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.STAGING_DEPLOY_ENABLED == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/staging.yml
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}

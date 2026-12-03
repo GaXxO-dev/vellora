@@ -1,5 +1,158 @@
 # Deployment strategy — Cloudflare Workers
 
+## Staging automation — prepared, activation disabled
+
+The current scope is staging automation only. Secret-free CI and manually
+protected Worker Previews have operated successfully; automatic Preview
+deployment and cleanup are deferred. Production remains undeployed.
+`ci.yml` calls the reusable staging workflow after checks succeed for a push to
+main only if repository variable `STAGING_DEPLOY_ENABLED` is exactly `true`.
+It is currently unset. Do not enable it until the separate activation review,
+protected environment setup and first-deployment approval below are complete.
+GitHub expression comparisons are case-insensitive, so the build additionally
+checks the value case-sensitively before checkout or any deployment work.
+
+The reviewed, non-secret repository, owner, Worker names and exact staging
+origin used by local deployment helpers are centralized in
+`src/server/deployment-targets.ts`. These are trust anchors, not defaults that
+may be overridden by workflow inputs: smoke credentials must never be sent to a
+caller-selected origin. A future `SMOKE_ORIGIN` environment variable must match
+the reviewed origin exactly. When changing a target, review that file together
+with provider settings, `wrangler.jsonc`, independent negative test fixtures,
+protected environment variables and this documentation. The proposed Preview
+parent is not an existing approved resource. Account and SESSION IDs still
+require an independently protected manifest; centralizing names does not prove
+artifact provenance or resource ownership.
+
+Preview and cleanup remain literal `if: false` scaffolds. Staging is a
+reusable workflow, not a Preview automation. Its build job checks out the
+same commit as the successful caller, builds without cloud credentials, checks
+the configuration and uploads a bounded archive containing only `dist`.
+The archive records source SHA and per-file hashes; the build job output carries
+the archive SHA-256 and artifact ID. A separate staging-environment runner
+downloads that exact artifact from the current run, verifies the digest,
+manifest, paths and types before extraction, and validates the configuration
+against protected account and SESSION identifiers. A separate runner performs
+Access smoke. Hashes prove artifact integrity, not that malicious main code is
+trustworthy: reviewed branch protection and trusted CI remain essential.
+`src/server/deployment-policy.ts` contains pure checks only, not the workflow
+authorization boundary.
+
+### Credential decision and prerequisites
+
+- Cloudflare documents an account-owned token with Workers **Editor scoped to
+  the existing `vellora-staging` Worker** for deployment and its existing
+  bindings; direct KV/D1/R2 permissions are not required merely to bind them.
+  Zone Workers Routes Write is needed only for changes to routes or custom
+  domains. The exact installed-Wrangler/API operation sequence, asset upload
+  and scoped-token behavior have not been verified remotely. Never compensate
+  with account-wide permissions or OAuth without a separate decision.
+- Editor permits deploying the Worker, not only its Previews. Cloudflare's
+  current role documentation does not establish a Preview-only role. Since the
+  Preview parent `vellora` is also the future production Worker, no automated
+  Preview or cleanup credential is approved. A dedicated `vellora-preview`
+  parent is a proposal only; creating it, migrating Previews and changing
+  Access require separate approval. Preview creation and deletion permissions
+  on that parent must be tested separately; do not assume Editor can delete.
+- The repository is public; no GitHub environments were configured when
+  inspected. GitHub documents environment secrets, branch restrictions and
+  required reviewers for public repositories on current plans, including Free.
+  The account's actual GitHub plan was not exposed by the read-only API.
+  One owner cannot satisfy a second-person rule with self-approval disabled.
+  Environment existence alone is not protection: precreate and verify it,
+  require reviewers where possible and limit branches.
+
+### Staging trust and operations
+
+1. A local reusable workflow shares the CI event and SHA and is gated by
+   `needs: checks`; PRs never invoke it. GitHub-hosted semantic validation does
+   not substitute for a first controlled real run.
+2. Node 26.13.1, Bun 1.3.13, Wrangler 4.170.0 and Actions are pinned. The
+   deployment runner verifies the pinned package, lockfile and Bun configuration hashes, installs in a
+   separate tooling directory without cloud credentials and uses no artifact
+   scripts. Any legitimate package or lockfile change needs a separately
+   reviewed workflow hash update. The hashes are in the same revision and are
+   not an independent authorization boundary. Protect workflow files, lockfile,
+   validation code and target configuration from unreviewed main changes.
+3. Staging executions share a concurrency group without cancelling an active
+   deployment. Immediately before deploy the runner rejects a SHA different
+   from current main. It checks again after deploy; this cannot make GitHub and
+   Cloudflare atomic. If main advanced, inspect staging and rerun successful CI
+   for current main. Pending runs can be superseded by GitHub concurrency.
+4. The Worker version and source SHA are recorded in the job summary. An
+   ambiguous deployment, missing version or failed smoke is a failure, not a
+   rollback. Inspect the Worker version before retrying; rollback does not
+   revert data. Never disable Access or delete shared resources as recovery.
+5. Access smoke does not follow redirects and is limited to the exact reviewed
+   staging origin. It has only mock tests so far. The freshly deployed Worker
+   may receive the service token headers; header stripping by Access has not
+   been verified. Treat reviewed staging code as part of the credential trust
+   boundary and use a dedicated, short-lived, narrowly scoped token. Never send
+   this credential to Preview code.
+
+### Owner setup after separate approval
+
+No secrets, environments or Access policies were created. Precreate GitHub
+environment `staging`, restrict deployment branches to `main` and configure
+reviewers if available. Set environment secrets `CLOUDFLARE_API_TOKEN`,
+`CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`. Set environment variables
+`CLOUDFLARE_ACCOUNT_ID`, `STAGING_SESSION_ID`, `PREVIEW_SESSION_ID`,
+`PRODUCTION_SESSION_ID`, `ACCESS_TEAM_HOST`, and `SMOKE_ORIGIN`; verify the
+three namespace IDs against the owner-approved existing resources. Missing or
+incorrect values fail closed. Keep secrets environment-scoped, not repository
+secrets; remove any same-named repository or organization secrets to prevent
+fallback if an environment secret is missing. GitHub's reusable-workflow documentation requires the caller to pass
+secret names, while the called job's environment value takes precedence; verify
+this behavior in the first controlled run. Two staging environment jobs may
+each require approval when reviewers are enabled. The environment is not
+created automatically as a security setup.
+
+For Service Auth, in Zero Trust open **Access controls → Service credentials →
+Service Tokens → Create Service Token**. After separate approval, create a
+short-lived dedicated token, then edit only the relevant Worker Access
+application and add a **Service Auth** policy including that specific token.
+Keep existing human Allow policies; never add a bypass or account-wide policy.
+Store the displayed Client ID and one-time Client Secret directly as protected
+environment secrets, not in logs, shell history or the repository. Test denial
+without credentials and success with the service token, rotate on exposure and
+revoke it when no longer needed. No Service Auth policy has been configured.
+
+### Activation checklist and first run
+
+1. Review and merge the PR only with explicit owner approval, after the
+   secret-free PR CI succeeds. This implementation does not itself authorize a
+   merge or cloud operation. Protect `main` and workflow/tooling changes.
+2. Before enabling the gate, create the restricted `staging` GitHub
+   environment, configure its six variables and three environment secrets as
+   listed above, remove same-named repository/organization secrets, and verify
+   branch restrictions and reviewer behavior. Do not copy secret values into
+   logs or chat. Review the Access-header exposure risk and approve the
+   dedicated token's scope and rotation.
+3. Keep `STAGING_DEPLOY_ENABLED` unset until explicitly approving the first
+   deployment. Set the repository variable to the exact lowercase `true` only
+   after this approval. A successful new push to `main` then runs CI followed by
+   staging; environment protection may prompt separately for deploy and smoke.
+4. Confirm the summary records the intended SHA and Worker version and that
+   Access smoke succeeds. Verify the scoped Worker Editor token works with the
+   actual Wrangler asset upload. On permission failure record the failed
+   operation and stop; never widen scope automatically.
+5. On deployment or smoke failure, inspect the Worker and its recorded version
+   first. A failed smoke does not roll back. After fixing the cause, rerun failed
+   jobs only for a workflow whose main CI checks succeeded for the current main
+   SHA, or use a newly checked main commit. The pre-deployment SHA gate rejects
+   old runs. If main changed during deployment, inspect staging and deploy the
+   latest CI-passing main SHA after approval.
+
+Activation requires reviewed implementation and CI, protected environment,
+scoped-token permission tests, Access Service Auth, owner approval, and an
+agreed rollback plan.
+After approval, first exercise the scoped staging token on the existing staging
+Worker and observe a single protected smoke. Keep Preview disabled until the
+dedicated parent and its Access/permission boundaries are separately approved.
+For failure, stop runs, revoke credentials if needed, inspect the exact Worker
+version and re-deploy an approved revision; rollback never reverts data. Never
+delete shared resources or disable Access as recovery.
+
 Accepted architecture, reviewed against official documentation 2026-12-01. No resources provisioned by this kit. Verify installed Wrangler and Astro adapter support before implementing; inspect generated configuration, including `previews` preservation and build output routing. If incompatible, stop, record evidence, and propose a separate non-production Wrangler environment fallback.
 
 ## Environments
@@ -59,7 +212,7 @@ Preview secrets configured in Previews Base or individually, never copied from p
 
 ## GitHub Actions (single deploy owner)
 
-Prefer GitHub Actions over concurrent Workers Builds deployment automation because quality, migration and approval gates are explicit. Do not enable both for same target. Workers Builds supports previews and PR comments if chosen in a later ADR. Only secret-free CI is configured locally and has not run on GitHub. The following deployment workflows are proposals, not existing or authorized automation:
+Prefer GitHub Actions over concurrent Workers Builds deployment automation because quality, migration and approval gates are explicit. Do not enable both for the same target. Secret-free CI has run on GitHub. The staging workflow is prepared but not activated or remotely tested; Preview automation and release automation remain deferred:
 
 - `ci.yml`: PR/main, no cloud secrets, pinned Node/Bun/actions, frozen install; commit range and PR title check, format/lint/typecheck, Vitest unit+Workers integration, build, Playwright/axe; upload reports on failure. No untrusted code with deployment tokens. Use read-only default permissions.
 - `preview.yml`: trusted same-repository PR after checks for exact SHA, environment approval as required, stable `pr-N`, concurrency per PR; build, approved preview resource preparation/migration, deploy, verify health/environment, SSR/assets and safe browser smoke, post/update PR URL. No fork PR deployments by default; never use pull_request_target to checkout and execute untrusted PR code. Avoid shell interpolation of PR data. Scope token to preview resources as far as provider permits; if Worker-wide permissions cannot exclude production, require explicit approval and trusted reviewed deployment workflow, or use separate non-production account/Worker. Keep secrets out of build logs. Do not mark previews complete before binding verification. PR close trusted cleanup workflow deletes exact named preview and only manifest-owned disposable resources; shared resources never deleted. Periodic orphan review, serialized with deployment.

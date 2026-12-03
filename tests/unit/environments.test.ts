@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { parseConfigFileTextToJson } from "typescript";
 import { describe, expect, it } from "vitest";
-import { validateDeploymentArtifacts } from "../../src/server/deployment-validation";
+import {
+  validateDeploymentArtifacts,
+  validateStagingDeploymentArtifact,
+} from "../../src/server/deployment-validation";
 
 type Bindings = {
   vars?: Record<string, unknown>;
@@ -52,6 +55,93 @@ describe("non-production configuration", () => {
   });
 });
 
+describe("staging-only configuration guard", () => {
+  const approved = {
+    accountId: "a".repeat(32),
+    sessionId: "b".repeat(32),
+    previewSessionId: "c".repeat(32),
+    productionSessionId: "d".repeat(32),
+  };
+  const fixture = () => ({
+    account_id: approved.accountId,
+    name: "vellora-staging",
+    topLevelName: "vellora",
+    targetEnvironment: "staging",
+    main: "entry.mjs",
+    no_bundle: true,
+    assets: { binding: "ASSETS", directory: "../client" },
+    kv_namespaces: [{ binding: "SESSION", id: approved.sessionId }],
+    vars: { APP_ENV: "staging", APP_MODE: "demo", PAYMENTS_MODE: "sandbox", EMAIL_MODE: "demo" },
+    previews: {
+      kv_namespaces: [{ binding: "SESSION", id: approved.previewSessionId }],
+      vars: { APP_ENV: "preview", APP_MODE: "demo", PAYMENTS_MODE: "fake", EMAIL_MODE: "demo" },
+    },
+  });
+
+  it("accepts the approved staging target and rejects missing manifest identifiers", () => {
+    expect(() => validateStagingDeploymentArtifact(fixture(), approved)).not.toThrow();
+    expect(() =>
+      validateStagingDeploymentArtifact(fixture(), { ...approved, accountId: "" }),
+    ).toThrow();
+  });
+
+  it("rejects unknown options and previously unchecked bindings", () => {
+    expect(() =>
+      validateStagingDeploymentArtifact({ ...fixture(), new_binding_type: [] }, approved),
+    ).toThrow(/unknown/);
+    expect(() =>
+      validateStagingDeploymentArtifact(
+        { ...fixture(), analytics_engine_datasets: [{ binding: "DATA" }] },
+        approved,
+      ),
+    ).toThrow(/unsupported/i);
+    expect(() =>
+      validateStagingDeploymentArtifact(
+        { ...fixture(), previews: { ...fixture().previews, services: [] } },
+        approved,
+      ),
+    ).toThrow(/preview/i);
+    for (const changes of [
+      { rules: [{ type: "Data", globs: ["**/*"] }] },
+      { python_modules: { include: ["../../secret"] } },
+      { observability: { enabled: true, logs: { destination: "external" } } },
+      { dev: { remote: true } },
+      { configPath: "/tmp/../wrangler.jsonc", userConfigPath: "/tmp/../wrangler.jsonc" },
+      { queues: { producers: [{ binding: "QUEUE" }], consumers: [] } },
+    ]) {
+      expect(() =>
+        validateStagingDeploymentArtifact({ ...fixture(), ...changes }, approved),
+      ).toThrow();
+    }
+  });
+
+  it("rejects unsafe paths, names, modes and unapproved namespaces", () => {
+    for (const changes of [
+      { name: "vellora" },
+      { main: "../../entry.mjs" },
+      { assets: { binding: "ASSETS", directory: "../../production" } },
+      { kv_namespaces: [{ binding: "SESSION", id: "d".repeat(32) }] },
+      { vars: { ...fixture().vars, EMAIL_MODE: "live" } },
+    ]) {
+      expect(() =>
+        validateStagingDeploymentArtifact({ ...fixture(), ...changes }, approved),
+      ).toThrow();
+    }
+    expect(() =>
+      validateStagingDeploymentArtifact(fixture(), {
+        ...approved,
+        previewSessionId: approved.sessionId,
+      }),
+    ).toThrow();
+    expect(() =>
+      validateStagingDeploymentArtifact(fixture(), {
+        ...approved,
+        productionSessionId: approved.sessionId.toUpperCase(),
+      }),
+    ).toThrow();
+  });
+});
+
 describe("strict predeployment validation of generated artifacts", () => {
   const targets = {
     productionAccountId: "d".repeat(32),
@@ -88,6 +178,32 @@ describe("strict predeployment validation of generated artifacts", () => {
   it("accepts three explicitly isolated synthetic namespaces", () => {
     const { production, staging } = fixture();
     expect(() => validateDeploymentArtifacts(production, staging, targets)).not.toThrow();
+  });
+
+  it("rejects unapproved extra KV and deploy-affecting resources", () => {
+    const { production, staging } = fixture();
+    production.previews.kv_namespaces.push({ binding: "OTHER", id: "f".repeat(32) });
+    expect(() => validateDeploymentArtifacts(production, staging, targets)).toThrow(
+      /additional KV/,
+    );
+    production.previews.kv_namespaces.pop();
+    expect(() =>
+      validateDeploymentArtifacts(
+        production,
+        { ...staging, d1_databases: [{ binding: "DB" }] },
+        targets,
+      ),
+    ).toThrow(/unsupported/);
+    expect(() =>
+      validateDeploymentArtifacts(production, { ...staging, routes: ["example.com/*"] }, targets),
+    ).toThrow(/unsupported/);
+    expect(() =>
+      validateDeploymentArtifacts(
+        production,
+        { ...staging, vars: { ...staging.vars, EXTRA: "unexpected" } },
+        targets,
+      ),
+    ).toThrow(/unsupported variables/);
   });
 
   it.each(["production", "preview", "staging"] as const)(

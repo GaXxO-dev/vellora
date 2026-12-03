@@ -2,8 +2,32 @@
 
 ## Phase 0 — in progress
 
-B08.2 provisioning and the first Preview smoke are complete. Staging deployment
-and smoke remain **blocked pending separate approval and Access**.
+## Deployment automation preparation
+
+Staging-only reusable automation is being reviewed; automatic Preview and
+cleanup remain hard disabled. The repository activation variable is unset.
+The workflow builds the CI-passed main SHA without cloud credentials, verifies
+the bounded artifact and protected target on a separate runner, checks current
+main and deploys to staging, then runs Access smoke on another runner. Reviewed
+trust anchors are in `src/server/deployment-targets.ts`. The legacy validator
+is retained for manual production/Preview checks; the workflow calls the new
+staging-specific validator.
+
+No cloud resources, credentials, Access policies or GitHub environments were
+created, and this automation has not run remotely. Access smoke has mock tests
+only. Before activation, review its credential boundary, configure the
+environment and approve a scoped-token first run. See `deployment-strategy.md`
+for prerequisites, token-header risk, version recording and recovery.
+Local verification: `bun run check` passed 67 unit tests, 2 Workers tests and
+6 commit checks; `bun run build`, the staging build, `bun run test:e2e` (14
+tests), `git diff --check` and actionlint 1.7.7 passed. A locally generated
+staging archive was packed, verified, extracted and validated using synthetic
+deployment-side target inputs; this does not verify protected GitHub variables
+or remote token permissions.
+
+B08.2 Preview and staging deployment, smoke and Access verification are
+complete for the Phase 0 bootstrap. Remote KV data-isolation tests remain
+unperformed and are not implied by this status.
 
 | Task | Status | Evidence / remaining work |
 | --- | --- | --- |
@@ -15,7 +39,36 @@ and smoke remain **blocked pending separate approval and Access**.
 | B06 | Complete locally | Eight unit, two Workers and four Playwright tests passed; secret-free CI is configured but has not run on GitHub. |
 | B07 | Complete locally | `bun run test:commits` passed six cases; the existing executable hook was enabled locally and accepted a valid subject and rejected an invalid one. CI integration is unverified remotely. |
 | B08.1 | Complete locally | Environment schema, noindex, private caching and separate test artifact verified. Local, staging and production builds were inspected. SESSION namespace IDs, Access and remote isolation remain B08.2 prerequisites; GitHub CI has not run. |
-| B08.2 | Preview complete; staging blocked | Three SESSION namespaces verified; first Preview deployed and Access checked. Staging requires separate approval and protection. |
+| B08.2 | Complete | Preview and staging deployed, smoke-tested and protected by Access. Remote KV marker isolation tests were not performed. |
+
+## B08.2 Preview update and staging — 2026-12-02
+
+- Added dynamic `X-Content-Type-Options: nosniff` without replacing the Astro
+  response. Local `bun run check`, `bun run build`, `bun run test:e2e` (14
+  tests), and `git diff --check` passed. PR head
+  `757795d561994738f944a7666082afb32b0d1464` passed CI runs 46879242522 and
+  46879299641. The protected `pr-1` Preview was updated from that SHA; unique
+  deployment URL prefix `86e612e7`. Unauthenticated requests to stable and
+  unique URLs redirected to Access. The owner confirmed authenticated SSR,
+  navigation, accordion, RPC and response-header smoke.
+- PR #1 was squash merged as `87f0196f3a19755a0d6920d94881004a63339205`;
+  main CI run 46880299578 passed. The owner explicitly approved temporary
+  public exposure of the secret-free staging bootstrap until Access could be
+  applied. Built staging from the clean main SHA and validated production and
+  staging generated configurations against the approved target manifest.
+- Deployed `vellora-staging`, Worker version
+  `c469a961-dbe9-4314-8899-ac9aa48a5785`. Wrangler reported the intended
+  staging SESSION binding, `APP_ENV=staging`, demo mode, sandbox payments,
+  demo email and assets. Account-scoped KV listing independently confirmed
+  namespace existence and distinct IDs; it did not test remote KV isolation.
+- Before Access, remote HTTP smoke passed SSR, assets, health, echo RPC, JSON
+  and HTML 404s, noindex, nosniff, private/no-store dynamic caching, immutable
+  asset caching and disabled test-only session routes. Browser smoke passed
+  navigation, Starwind accordion and RPC. The owner applied Worker-level
+  Access to all staging traffic; an unauthenticated request redirected to
+  Access, and the owner confirmed authenticated access and browser smoke.
+- No production Worker deployment, storage provisioning, token creation or
+  deployment automation occurred. Preview resources remain in place.
 
 ## B08.2 provisioning — 2026-12-02
 

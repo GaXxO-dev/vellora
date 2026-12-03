@@ -1,0 +1,19 @@
+name: Preview deployment (disabled)
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  preview:
+    # Hard disabled. Enabling requires reviewed trusted-PR, CI provenance,
+    # separate-runner artifact verification and preview-only credentials.
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Preview automation is not implemented or authorized."
+          exit 1

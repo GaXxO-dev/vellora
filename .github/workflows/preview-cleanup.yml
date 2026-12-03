@@ -1,0 +1,18 @@
+name: Preview cleanup (disabled)
+
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  cleanup:
+    # Do not execute PR code or install tools with deployment credentials.
+    # Shared per-PR serialization and a dedicated parent are prerequisites.
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Preview cleanup is not implemented or authorized."
+          exit 1

@@ -13,11 +13,24 @@ access to both. This exception does not apply to future previews with auth,
 customer data or business functionality. Staging and production remain
 undeployed. See `progress.md` for remote smoke results and limitations.
 
+Later on 2026-12-02, the updated protected Preview passed the owner's
+authenticated smoke. The squash-merged main SHA passed CI and was deployed to
+`vellora-staging` after the owner separately authorized temporary exposure.
+Access now protects all staging traffic: unauthenticated denial was checked
+and the owner confirmed authenticated access. B08.2 is complete for the
+bootstrap, but no remote KV marker or concurrency isolation test was performed.
+Production remains undeployed.
+
+Automation preparation is deliberately disabled and not remotely verified.
+See `deployment-strategy.md` for the Preview credential boundary, proposed
+Worker-scoped staging token, Access Service Auth setup and activation blockers.
+No token or GitHub environment was created.
+
 | Environment | Intended behavior | Current readiness |
 | --- | --- | --- |
 | Local / CI | Local workerd, fake payments, demo mail | Emulated KV; CI passed for the prior SHA |
 | PR preview | Named Worker Preview, fake payments, demo mail | `pr-1` deployed and Access checked; later deployments require approval |
-| Staging | Independent Worker and resources, sandbox payments, demo mail | Namespace verified; blocked on Access, new reviewed SHA/CI and approval |
+| Staging | Independent Worker and resources, sandbox payments, demo mail | Deployed from CI-passing main; Access and bootstrap smoke verified |
 | Public demo | Independent Worker and resources, sandbox payments, demo mail | Namespace verified; deployment not authorized |
 
 `wrangler.jsonc` declares the three provider-verified remote IDs for `SESSION`.

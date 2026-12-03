@@ -23,7 +23,7 @@ Execute in small vertical slices, not a single giant agent prompt. Checkboxes tr
 - [x] B04 Hono health, validated echo, typed RPC and JSON 404 verified locally. This smoke does not establish guest identity or CSRF protection.
 - [x] B05 Starwind/Tailwind UI, native interaction and two-page ClientRouter smoke verified locally.
 - [x] B06 local unit, Workers and Playwright smoke; secret-free CI configured locally.
-- [ ] B06 GitHub CI execution and remote verification; no automatic deployment until approved policy.
+- [x] B06 GitHub CI execution verified for PR #1 and the resulting main commit.
 
 Suggested scripts (adapt to actual adapter): `bun run check` = format:check + lint + typecheck + test (unit and integration); `bun run build`, `bun run test:e2e` separate required gates. `bun run cf:types`, `bun run db:generate`, `bun run db:migrate:local`, `bun run db:seed:local`. No remote migrations in general-purpose scripts. Pin toolchain and actions; record exact commands and failures. Avoid generated-file edits.
 
@@ -48,7 +48,8 @@ Suggested scripts (adapt to actual adapter): `bun run check` = format:check + li
 - [x] B07 local commit validator and hook, with valid/invalid checks.
 - [ ] B07 verify PR title/range CI and squash protection remotely.
 - [x] B08.1 local environment configuration, generated build inspection and safety checks; remote bindings and Access remain pending.
-- [ ] B08.2 pending owner approval: verify minimal remote preview and staging smoke before business development, or record the blocked gate. No public production needed yet.
+- [x] B08.2 minimal Preview and staging smoke and Access verified; remote KV marker isolation remains untested. Production remains undeployed.
+- [ ] B08.3 staging automation: secret-free CI and manual protected Previews are operational; staging automation is being prepared and remains disabled. Automatic Preview deployment and cleanup are deferred. Production remains undeployed.
 - [ ] D05 verify preview D1 migration target, isolated staging/public resources and schema-changing PR policy; no remote provisioning until authorized.
 - [ ] A06 verify Better Auth host/origin/cookie separation and Access; noindex nonproduction.
 - [ ] C05 verify catalog/PDP shared transition and URL filter back/forward; K05 cart/auth state refresh after navigation; P07 full Stripe redirect and return in staging.
