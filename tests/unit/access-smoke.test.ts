@@ -5,9 +5,14 @@ import {
   smokeAccess,
   type SmokeDiagnostic,
 } from "../../src/server/access-smoke";
+import { deploymentTargets } from "@/server/deployment-targets";
 
-const origin = "https://vellora-staging.alvarourenacarrillo11.workers.dev";
+const origin = deploymentTargets.stagingOrigin;
 const accessHost = "example.cloudflareaccess.com";
+
+it("keeps the independently reviewed staging trust anchor", () => {
+  expect(origin).toBe("https://vellora-staging.alvarourenacarrillo11.workers.dev");
+});
 
 function fakeFetch() {
   return vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
@@ -60,7 +65,7 @@ it("rejects unapproved hosts and a denial redirect to another host", async () =>
   ).rejects.toThrow();
   await expect(
     smokeAccess(
-      "https://other.alvarourenacarrillo11.workers.dev",
+      `https://other.${new URL(origin).hostname.split(".").slice(1).join(".")}`,
       accessHost,
       "id",
       "secret",
