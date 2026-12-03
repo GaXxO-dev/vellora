@@ -1,6 +1,30 @@
 # Progress
 
-## Phase 0 — in progress
+## Phase 0 — complete
+
+Phase 0 bootstrap is complete. Protected staging automation is operational,
+with deployment and smoke verified as **separate** pieces of evidence:
+
+- Automated CI run [47079231815](https://github.com/GaXxO-dev/vellora/actions/runs/47079231815)
+  deployed `vellora-staging` from `708fcef7eae617c1059d7f209121fd1b576eefa7`,
+  version `86d55d71-2859-42bb-a7e2-6e4871b43015`. Its original smoke job
+  failed; the original attempt did not succeed end-to-end.
+- After the owner reported saving the missing Access Service Auth policy,
+  manual smoke run [47092011528](https://github.com/GaXxO-dev/vellora/actions/runs/47092011528)
+  passed all 25 structured checks against the existing staging Worker. Its
+  smoke script came from `e3296dab36d7241a655e06bf6296b11717c7273e`, not the
+  deployed Worker SHA. A separately authorized read-only Wrangler status check
+  confirmed the version above serving 100% of staging traffic.
+- Main CI run [47091790728](https://github.com/GaXxO-dev/vellora/actions/runs/47091790728)
+  passed for `e3296dab36d7241a655e06bf6296b11717c7273e` with staging deployment
+  skipped. After the successful manual smoke, `STAGING_DEPLOY_ENABLED` was
+  restored to `true`; no deployment was triggered by that change.
+
+Automatic Preview deployment and cleanup remain deferred, and production has
+not been deployed. The corrected Service Auth policy is owner-reported; the
+original smoke failure's precise cause was not recorded. Remote KV marker
+isolation remains untested. The next scoped work is Phase 1 planning; no Phase 1
+implementation has started.
 
 ## First automated staging deployment — smoke investigation
 
@@ -22,12 +46,12 @@
   run `47079231815`. GitHub skipped the reusable caller `staging` while the gate
   was `false`; no smoke ran and no deployment was repeated. A different
   smoke-only execution method needs separate review and approval.
-- A manual, main-restricted staging-only smoke workflow is prepared for review
+- A manual, main-restricted staging-only smoke workflow was prepared for review
   with no deployment token or resource modification steps. It checks the
   currently deployed Worker, not necessarily the smoke script's source
   revision. Local `bun run check` passed 89 unit tests, 2 Workers tests and
-  6 commit checks; actionlint 1.7.7 and `git diff --check` passed. It has not
-  been dispatched or remotely verified.
+  6 commit checks; actionlint 1.7.7 and `git diff --check` passed. Its later
+  approved remote execution is recorded above.
 - Safe diagnostics were added locally with predefined check and failure codes,
   bounded HTTP status fields and no raw response or exception data. Local
   verification passed `bun run check` (87 unit tests, 2 Workers and 6 commit
@@ -39,10 +63,10 @@
   established here. Access logs need not contain malformed headers or unknown
   Client IDs, so missing events alone cannot rule out an authentication issue.
 
-## Deployment automation preparation
+## Deployment automation preparation and bootstrap task snapshot
 
-Staging-only reusable automation is being reviewed; automatic Preview and
-cleanup remain hard disabled. The repository activation variable is `false`.
+Staging-only reusable automation is active; automatic Preview and cleanup
+remain hard disabled. The repository activation variable is `true`.
 The workflow builds the CI-passed main SHA without cloud credentials, verifies
 the bounded artifact and protected target on a separate runner, checks current
 main and deploys to staging, then runs Access smoke on another runner. Reviewed
@@ -64,7 +88,9 @@ or remote token permissions.
 
 B08.2 Preview and staging deployment, smoke and Access verification are
 complete for the Phase 0 bootstrap. Remote KV data-isolation tests remain
-unperformed and are not implied by this status.
+unperformed and are not implied by this status. The following table records the
+earlier local bootstrap snapshot; subsequent remote verification is above and
+in the B08.2 history below.
 
 | Task | Status | Evidence / remaining work |
 | --- | --- | --- |
@@ -181,7 +207,9 @@ unperformed and are not implied by this status.
   after confirming it was unset.
 - `git diff --check`: passed.
 
-## Known limitations and next action
+## Historical bootstrap limitations and next action
+
+This section records the pre-B08.2 state, not the current deployment status.
 
 The Starwind CLI was inspected in a separate temporary directory; it
 unexpectedly invoked npm there, contrary to the Bun-only policy. It did not
