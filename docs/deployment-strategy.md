@@ -1,6 +1,6 @@
 # Deployment strategy — Cloudflare Workers
 
-## Phase 1 D1 gate — readiness work in progress
+## Phase 1 D1 gate — readiness verified
 
 Local/test use emulated D1 bindings. Staging, Preview and production have
 separate owner-created databases and explicit source bindings. The staging
@@ -292,7 +292,7 @@ Do not rebuild with drifting deps; use same SHA/lock/toolchain, verify environme
 
 ## Lifecycle and gates
 
-Phase 0 is complete: CI, protected Preview and staging bootstrap are verified; a later Phase 1 staging deployment and authenticated smoke also passed together. Phase 1: Preview and staging migrations/seed and direct D1/KV data-isolation tests passed; the three agreed D05 Preview runtime evidence requirements remain to be verified. Phase 2: preview auth/cookies and origin verification. Phases 3–7: preview each feature; staging sandbox integration once ready. Phase 8: stage real queues/cron/DLQ and a separately implemented, approved email allowlist. Phase 10: review, promotion, public demo smoke and rollback drill. Preview/staging deployment gates become routine only after authorization. Never defer all infrastructure work to release.
+Phase 0 is complete: CI, protected Preview and staging bootstrap are verified; a later Phase 1 staging deployment and authenticated smoke also passed together. Phase 1 is complete: Preview and staging migrations/seed, direct D1/KV data-isolation tests and the three agreed D05 Preview runtime evidence requirements passed, with owner-reported authenticated checks and the provenance limitations recorded in `progress.md`. Schema-changing PR policy remains a follow-up. Phase 2: preview auth/cookies and origin verification, only after owner prioritization. Phases 3–7: preview each feature; staging sandbox integration once ready. Phase 8: stage real queues/cron/DLQ and a separately implemented, approved email allowlist. Phase 10: review, promotion, public demo smoke and rollback drill. Preview/staging deployment gates become routine only after authorization. Never defer all infrastructure work to release.
 
 Rollback: record prior Worker version and test Wrangler rollback for code/config. It does NOT revert D1, KV, R2, Stripe or queues. Use expand/contract migrations, backup and restore plan, verify old code against new schema, pause/roll forward if incompatible. Never reset shared/public DB to fix a preview. Record incident and reconciliation tasks. No destructive operation without explicit approval.
 

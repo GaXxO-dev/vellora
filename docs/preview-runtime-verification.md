@@ -1,4 +1,9 @@
-# Preview runtime verification — proposed D05 gate
+# Preview runtime verification — D05 gate
+
+The three requirements below were met for one Preview deployment on
+2026-12-04. See `progress.md` for deployment and binding identifiers,
+owner-reported authenticated results and the remaining evidence limits. The
+historical plan below does not independently authorize future operations.
 
 The owner agreed to require all three forms of evidence below before considering
 D05 closed. This is a plan, not authorization for a deployment, remote write,

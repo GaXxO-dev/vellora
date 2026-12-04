@@ -1,5 +1,415 @@
 # Progress
 
+## D05 — 2026-12-04, Preview runtime evidence completed
+
+- On the owner's broad D05 authorization, rechecked PR #8: head
+  `4ce109d30a992c19c99e47f8473baac332c561a7` and CI checks passed; remote
+  `main` remains `dddcfca48e1fa9693e58426d4b9bac4bad8a07bb`.
+  `STAGING_DEPLOY_ENABLED` is `true`. No merge or staging change was made.
+- Wrangler authentication was usable; the diagnostic reported missing billing
+  scope, which was not requested or enabled. Before deployment the account
+  reported one Preview, two `pr-1` deployments, exact Preview identity
+  `c2339e66823b43678e04de2c42f71231` and zero `secret_text` entries in
+  latest deployment `86e612e7-4f1e-420d-a19e-8aafa821ff51`. The existing
+  Preview denied an unauthenticated readiness request with an Access redirect.
+- The previously generated synthetic marker
+  `57537652-bfb3-4593-b225-e58d4fe458bb` was still valid: an administrative
+  read returned the exact expected value and its listing reported expiry
+  `2026-12-04T14:22:15Z`. Its original absence checks and Preview-only write
+  are documented below. No new KV write or deletion was performed.
+- Exported the CI-passing commit to `/tmp/opencode/vellora-d05-fresh-J42KZY4n`,
+  verified every tracked blob and the installed dependency lockfile, and built
+  without Cloudflare credentials with that marker and probe expiry
+  `2026-12-04T14:15:00Z`. The 43-file dist path/size/SHA-256 manifest hashes
+  to `2aeca41f66634714f91faee1e0acd224da21c320c221efe758793474a3263f42`.
+  The entry contains the enabled probe, correct UUID and equivalent minified
+  expiry `17963937e5`. Generated preview settings match the expected D1/KV;
+  top-level production bindings also exist in the generated configuration.
+- Repeated the actual Wrangler upload-path simulation in an isolated network:
+  the synthetic server rejected deployment, and captured the expected binding
+  allowlist, Preview DB and SESSION, and 34 module parts including the matching
+  entry. The captured module manifest hash is
+  `4e03e5376f87836e7922811048144dbd0f8df8b7055d04fb9dc9150f4f44382c`.
+  The simulated empty asset session and secrets are not the real upload.
+- Immediately rechecked identity, headroom, latest secret types, marker,
+  expiry and artifact hash, then ran the pinned Wrangler under Node against
+  `pr-1`. It succeeded, including an authorized asset-upload session against
+  the `vellora` parent, and created deployment
+  `125b98b0-4e6a-4c87-9d35-64c0b58385e7`. The provider did not return an
+  independent digest of the complete uploaded multipart artifact; the local
+  manifest and simulation are provenance evidence, not that digest.
+- Independently queried that exact deployment's environment: `DB` is D1
+  `ac12de0b-52f2-4715-bc48-0a58a2094d4b` and `SESSION` is KV
+  `0ac91137993547ab9bc0fb39b577ce13`, distinct from the configured staging
+  and production IDs. The deployment has seven expected binding names and no
+  `secret_text`; the Preview now has three deployments. This does not claim
+  hardware isolation.
+- Unauthenticated requests to both `/api/readiness` and
+  `/api/preview-kv-probe`, on both the stable and unique deployment origins,
+  returned 302 to `lickandloadblog-pages.cloudflareaccess.com`; redirects
+  were not followed. The human Access policy screenshots and prior human login
+  are recorded below; authenticated checks on this deployment remain pending.
+  The unique origin is
+  `https://125b98b0-vellora.alvarourenacarrillo11.workers.dev`.
+- At approximately `2026-12-04T13:33Z`, before the probe and marker expired,
+  the owner reported signing in through Access and observing
+  `{"status":"ready"}` on both `/api/readiness` and `/api/preview-kv-probe`
+  at the unique deployment origin above. The assistant did not receive or use
+  an Access cookie or staging credentials. This is owner-reported authenticated
+  runtime evidence, correlated with the independently inspected deployment
+  bindings and unauthenticated denials, not an independently captured HTTP
+  status or provider-side artifact digest.
+- The three agreed D05 runtime evidence requirements are met with those stated
+  limits; D05 is complete. The probe expires at `14:15Z`, and the synthetic KV
+  marker expires at `14:22:15Z` without cleanup. Do not reuse either. This
+  evidence does not establish hardware isolation or general KV consistency.
+  Schema-changing PR policy, remote branch protection, Actions Node warnings,
+  and a recovery drill remain follow-up work. Do not start Phase 2 before
+  discussing and prioritizing the remaining work with the owner.
+- Documentation verification: `git diff --check`, `bun run format:check` and
+  the Gitmoji subject validator passed. The previously passing CI tested the
+  source commit, not this later documentation-only commit or the exact remote
+  artifact. No staging deployment or `STAGING_DEPLOY_ENABLED` change was made
+  during this verification.
+
+## Session handoff — 2026-12-04, finish D05 with owner authorization
+
+This section supersedes earlier handoff instructions that require stopping to
+ask for each ordinary D05 operation. Start with `git status --short --branch`;
+preserve all existing changes and never stash, reset or overwrite them.
+
+### Owner authorization and boundaries
+
+- The owner explicitly grants broad authorization to finish this work: run
+  local and remote commands, refresh Wrangler authentication, perform the
+  necessary narrowly scoped KV writes, build and deploy a Preview, inspect
+  Access and bindings, commit and push changes, open/close PRs or merge when
+  appropriate. Do not repeatedly ask for permission for ordinary D05 steps.
+  The owner explicitly says production has no real users and there is no
+  Cloudflare billing configured; the previous absolute prohibition on touching
+  the `vellora` parent for Preview assets is lifted. This is authorization,
+  **not** evidence of successful deployment or an instruction to deploy
+  production.
+- Stay on Cloudflare Free. Do not enable billing, upgrades, paid services or
+  live payments. Avoid unrelated production changes, and do not delete
+  resources, restore databases or discard files without a clear, specifically
+  authorized need. A Preview deployment at a limit can automatically delete
+  an older Preview/deployment: recheck counts and stop before that happens.
+  Do not reveal tokens or send staging Access credentials to Preview.
+- `STAGING_DEPLOY_ENABLED=true` must not be changed without specific approval.
+  A successful push/merge to `main` may automatically deploy staging. The owner
+  now authorizes merges as needed, but first verify CI, review the impact and
+  record the staging result. Do not start Phase 2 until remaining work is
+  reviewed and prioritized with the owner after D05.
+
+### Current Git and remote evidence
+
+- Branch `feat/preview-runtime-verification` has PR #8 open against `main`:
+  <https://github.com/GaXxO-dev/vellora/pull/8>. Its remote head
+  `4ce109d30a992c19c99e47f8473baac332c561a7` passed checks in CI run
+  `47323645780`; staging was skipped. Recheck before relying on this.
+- `docs/progress.md` is modified, unstaged and contains this session's local
+  evidence after the pushed commits. Preserve it; it is not in PR #8 yet.
+  The owner authorizes including it in a future commit. The earlier pre-existing
+  skill and progress changes were explicitly approved and included in commits
+  `4ce109d` and `1a0e93e`; probe code is in `0748814`. No merge has happened.
+- D05 **remains open**. Owner requires all three for the *same* deployed
+  Preview: independently inspected effective Preview `DB` and `SESSION` IDs;
+  unauthenticated Access denial and authenticated `/api/readiness` with real D1
+  query; and a synthetic marker read through the deployed Worker `SESSION`.
+  Direct D1/KV administrative tests passed previously but are not runtime or
+  physical-isolation evidence. Staging readiness passed in CI `47297605540`.
+- At the most recent read-only preflight, `pr-1` had two deployments, one
+  Preview existed, the latest deployed Preview had zero `secret_text` entries,
+  expected Preview SESSION and **no DB**, and both URLs redirected to Access
+  without credentials. Owner screenshots show Worker Access set to Previews
+  only with an Allow policy for account members; the owner confirmed human
+  login to the old `pr-1`. The exact team, more-specific rules, future
+  deployment inheritance and authenticated readiness remain unverified.
+
+### Marker, artifact and deployment procedure
+
+- Fresh synthetic marker UUID `57537652-bfb3-4593-b225-e58d4fe458bb` was
+  observed absent by list/read in both verified KV namespaces and then written
+  only to Preview with a one-hour TTL. The first read was 404; a later
+  read-only check at `2026-12-04T13:25Z` returned HTTP 200 and the exact
+  expected value. Its listing reports expiry `2026-12-04T14:22:15Z`. It is
+  synthetic, not a credential. If still valid it can be used for this one
+  attempt; otherwise generate a fresh UUID, check both namespaces, and write
+  a new Preview-only marker with TTL. KV negative caching and propagation can
+  yield temporary 404; distinguish ambiguity from success. Do not reuse expired
+  markers or delete keys without a separately clear need.
+- The previous compiled probe artifact used another UUID and expired at
+  `12:04:15.434Z`; **do not deploy it**. Build a fresh time-limited artifact
+  from the CI-passing source, using the currently valid marker UUID, isolated
+  local files and no cloud credentials during build. Inspect source, lockfile,
+  exact opt-in UUID and expiry, generated config, module/assets manifests and
+  hashes. A CI pass is not proof of the separately built exact artifact.
+- Wrangler 4.170.0 local offline simulation extracted only Preview bindings and
+  captured 34 module parts including an exact match for `entry.mjs`. It also
+  showed that `wrangler preview` PATCHes existing Preview settings and starts an
+  asset-upload session against the parent Worker script; the owner now
+  authorizes those operations for D05. It can also create a missing parent or
+  Preview and inherit old Preview secrets; verify exact parent/Preview identity,
+  headroom and latest secret types immediately before deploy and fail closed on
+  unexpected state. `--ignore-base-config` does not prevent inheritance from
+  the existing Preview. Inspect the exact upload and resulting deployment, not
+  merely the generated top-level production bindings or CI source.
+- Before sending any authenticated human request to a newly deployed Preview,
+  verify the exact target origin and Access policy. The owner can authenticate
+  in their browser; do not request or expose their cookie. Obtain an actionable
+  owner-assisted readiness and KV result if no independently safe automation
+  credential exists. Correlate success with the exact deployment and effective
+  binding IDs; no staging credentials in Preview.
+- On ambiguous upload, failed smoke or unexpected state, inspect and report
+  rather than retrying blindly, restoring or deleting. Leave markers to expire
+  unless narrowly authorized cleanup is necessary. Record evidence and
+  limitations here and only then consider D05 closure; separately discuss
+  schema-changing PR policy, remote branch protection, Actions Node warnings,
+  and the recovery drill before public release with the owner.
+
+### Local diagnostic notes
+
+- The naive asset-free experiment is not deployable evidence: under Node
+  26.13.1 the assets-enabled control returned readiness 200, but an otherwise
+  asset-free local config returned 500 for API routes. Earlier 503s were caused
+  by running Wrangler under Bun. Use Node for Wrangler's runtime; Bun remains
+  the sole package manager. Details and preserved `/tmp/opencode` fixtures
+  appear in the D05 entries below. Do not delete them.
+- `deployment-environments` skill contains an outdated staging-status sentence;
+  `docs/deployment-strategy.md` and the evidence above are more current.
+
+## D05 — read-only Preview preflight follow-up
+
+- The owner approved and the session created three local commits on
+  `feat/preview-runtime-verification`: `0748814`, `1a0e93e` and `4ce109d`.
+  The pre-existing progress and Cloudflare skill changes were included with
+  explicit approval. No push or deployment was performed.
+- With separate owner approval, read the Preview and deployment inventories:
+  the API returned one Preview and two deployments for `pr-1`. The latest
+  deployment's environment reported zero `secret_text` bindings. This does not
+  establish Preview Base contents, inheritance into a future deployment or
+  effective bindings of a future deployment. The account-level Access
+  application list returned zero entries; that alone does not establish Access
+  coverage or the absence of policies at another scope.
+- Unauthenticated requests to the stable and latest deployment URLs initially
+  returned 403 with the default client. Repeating with a browser-like user agent
+  returned 302 to a `cloudflareaccess.com` domain for both; redirects were not
+  followed and no Preview credentials were sent. The cause of the initial 403,
+  exact Access team and policy, authenticated behavior and coverage of future
+  URLs remain unverified. Preview Base was not queried because the installed
+  Wrangler reads it through the parent Worker metadata, and this approval did
+  not authorize inspecting production Worker metadata.
+- D05 remains open. No remote mutation, deployment, variable or credential
+  change, push, merge, restoration or deletion occurred.
+- Subsequent public documentation review found that Access can apply at
+  hostname/path, Worker or account scope, in that precedence order. A dashboard
+  view of Preview Base is documented separately from production settings. The
+  installed Wrangler 4.170.0 deployment builder explicitly inherits
+  `secret_text` bindings from the latest existing Preview deployment; this is
+  local source inspection, not proof of a later deployment's effective secrets.
+  The owner can inspect Preview Base and Access in the dashboard without
+  revealing values; no dashboard action or remote account read was performed
+  during this documentation review.
+- Owner-supplied dashboard screenshots show Worker Access set to Previews only,
+  with an Allow policy for Cloudflare account members, and one Allow policy
+  listed in that application. The `pr-1` settings screenshot shows four
+  non-secret variables and a Preview SESSION binding, with no DB binding or
+  secret displayed. This screenshot is `pr-1`, not Preview Base; it does not
+  establish Base contents, absence of more-specific hostname policies, or
+  successful authenticated access to the exact runtime endpoints. No changes
+  to the dashboard or remote resources were made by the assistant.
+- The owner reported that the dashboard shows only `pr-1` and Production, not
+  a separate Preview Base view, and that Production displays no variables or
+  secrets. This owner report does not establish Preview Base contents or
+  inheritance. Do not require the owner to modify the dashboard to find it.
+- The owner reports successfully signing in and reaching the Vellora page on
+  the current `pr-1` URL. This is owner-reported authenticated access to the
+  existing Preview, not an authenticated readiness or KV runtime check on a
+  future deployment.
+- With separate owner approval, pushed only the three existing commits to the
+  new remote branch `feat/preview-runtime-verification`; a read-only remote
+  ref check confirmed `4ce109d30a992c19c99e47f8473baac332c561a7`. The
+  subsequent local progress updates were not included. No PR, merge, main push
+  or deployment was performed.
+- With separate owner approval, created PR #8 from that branch to `main`.
+  CI run `47323645780` passed its checks for PR head
+  `4ce109d30a992c19c99e47f8473baac332c561a7`; the staging job was skipped.
+  No merge, main push or deployment was authorized or performed. CI does not
+  establish the exact future time-limited artifact or deployed runtime.
+- A separately approved read-only preflight reconfirmed the open PR head and
+  passing CI, but the Cloudflare API returned HTTP 401 for Preview inventory,
+  deployment inventory, Preview metadata and latest-deployment metadata.
+  A subsequent approved local metadata check found the recorded OAuth token
+  expired. This is consistent with the 401 but does not independently prove
+  its sole cause. No credential refresh or change was attempted. Updated
+  headroom, latest secret types and URL checks remain unverified. No marker was
+  generated, no artifact was built and no deployment or mutation was performed.
+- After the owner reported reauthenticating Wrangler, the previously approved
+  read-only preflight was resumed. The approved account appeared in the complete
+  returned account inventory. One Preview and two `pr-1` deployments were
+  reported; latest matched deployment `86e612e7-4f1e-420d-a19e-8aafa821ff51`,
+  whose environment contained zero `secret_text` entries, no DB and a KV-type
+  SESSION. The stable and latest deployment URLs each returned unauthenticated
+  302 redirects to a `cloudflareaccess.com` domain with a browser-like user
+  agent; redirects were not followed and no Preview credentials were sent.
+  These are point-in-time results; Access policy screenshots and the owner's
+  authenticated browser check are recorded above. Preview Base and the exact
+  future artifact and runtime remain unverified. No marker was generated and
+  no build, remote mutation or deployment was performed.
+- With separate owner approval, generated synthetic UUIDv4
+  `b62355d7-d97c-4fbd-be56-501a2fa654f2`, verified the expected Preview and
+  staging KV namespace names and IDs, and checked its probe-key prefix and
+  exact key in both namespaces. Both lists were empty and both exact-key reads
+  returned 404; these are point-in-time observations subject to KV eventual
+  consistency and cached absence. Account-wide KV analytics for 2026-12-04
+  UTC reported 8 reads, 2 writes, 2 deletes and 9 lists; analytics may lag and
+  are not a real-time quota guarantee. The preparation itself wrote no marker.
+  No remote write, build or deployment was authorized or performed.
+- With separate owner approval, reverified both KV namespace names and IDs and
+  observed the marker key absent by prefix listing and exact read in both.
+  Wrote only the `b62355d7-d97c-4fbd-be56-501a2fa654f2` synthetic marker to
+  Preview with a 3600-second TTL; the API reported success. Its immediate
+  administrative value read returned 404, so the session stopped rather than
+  retrying or treating the result as success. The result is ambiguous under KV
+  eventual consistency; its precise cause is unknown. This was observed before
+  2026-12-04 11:28:37 UTC. No staging write, deletion, build or deployment was
+  performed. Any continuation or cleanup needs separate owner approval.
+- With separate owner approval, performed one more administrative read of the
+  same Preview key; it again returned 404. No retry, write or deletion was
+  performed. The successful write response and two 404 reads remain ambiguous;
+  no runtime evidence or successful marker read is claimed.
+- With separate owner approval, listed only the exact synthetic marker prefix
+  in Preview. The list contained the one exact key and reported expiration
+  `2026-12-04T12:28:32Z`. This confirms listing metadata, not that the marker
+  value can be read or that a deployed Worker can read it. No write or delete
+  was performed.
+- With separate owner approval, performed one subsequent administrative read
+  of the Preview marker; it returned HTTP 200 and the exact expected synthetic
+  value. This does not establish a deployed Worker KV read. No further write,
+  deletion, build or deployment was performed.
+- With separate owner approval, exported the exact CI-passing commit to
+  `/tmp/opencode/vellora-preview-artifact-ULksj8RO` and attempted an isolated
+  frozen Bun installation without Cloudflare credentials. Bun 1.3.13 failed
+  extracting `@img/sharp-libvips-linux-x64`; no artifact was built. Local
+  filesystem and inode checks showed ample available capacity, but the precise
+  failure cause remains unknown. The partial isolated directory was preserved;
+  no retry, deletion, remote action or deployment was performed.
+- With separate owner approval, retried only the frozen installation with
+  diagnostics in a new isolated source export at
+  `/tmp/opencode/vellora-preview-diagnostic-hKNF6yRp`. The installation passed.
+  This does not establish why the first attempt failed. Both directories remain
+  intact; no artifact was built and no remote action occurred.
+- With separate owner approval, verified 181 tracked source files in that
+  isolated export against CI-passing commit `4ce109d30a992c19c99e47f8473baac332c561a7`
+  and built with no Cloudflare credentials in the process environment.
+  The opt-in UUID and exact expiry `2026-12-04T12:04:15.434Z` are embedded in
+  the output. The 43-file `dist` tree's canonical path/size/SHA-256 manifest
+  hashes to `4786549b63363221244e5874c50002d1ae7e2f5a041d9709d5cfb13f7b47ce09`;
+  this is a tree manifest hash, not evidence of provider-uploaded bytes.
+  Generated `previews` settings name the intended Preview D1 and KV, but the
+  same generated configuration also contains top-level production bindings.
+  Do not deploy it without independently verifying the exact Preview upload
+  path, artifact provenance and effective bindings; no deployment is approved.
+  The Astro build displayed its anonymous telemetry notice; whether a telemetry
+  request occurred was not checked. No Cloudflare remote action was performed.
+- Local static review of installed Wrangler 4.170.0 found that the Preview
+  deployment settings builder extracts bindings from `config.previews` and
+  top-level assets, while separately inheriting latest Preview `secret_text`
+  bindings. Its Preview handler calls `buildWorker`; with `no_bundle` it still
+  collects modules and source maps and constructs the multipart upload, so the
+  `dist` tree manifest is not a hash of the full uploaded request. The
+  orchestration can create the parent Worker when it sees Worker-not-found,
+  create a Preview when absent, and patch an existing Preview's settings
+  before creating a deployment. These branches must not be assumed impossible
+  because of an earlier inventory. Static source inspection is not an
+  end-to-end proof of actual generated settings, upload bytes or deployed
+  bindings. No Preview command or Cloudflare request was run in this review.
+- With separate owner approval, ran a no-network local harness in the isolated
+  build directory that invokes the installed Wrangler's extracted binding
+  helpers against the generated configuration. The result exactly matched the
+  expected Preview DB, SESSION, four variables and ASSETS allowlist; top-level
+  production bindings did not enter that simulated extraction. The built `dist`
+  manifest hash was unchanged. This harness did not run the Preview command,
+  collect its actual upload modules or block its parent/Preview creation and
+  configuration-update paths. Those safety and upload-provenance gates remain
+  unresolved. No credential, remote action or deployment was used.
+- A local `unshare --net true` capability check failed with `Operation not
+  permitted`; do not assume this host can enforce a separate network namespace
+  for a real-command mock. No Preview command was run.
+- A later local `bwrap --unshare-user --unshare-net` test successfully blocked
+  an external TCP connection while allowing isolated loopback. With separate
+  approval for a no-network simulation, ran the actual Wrangler Preview command
+  inside that sandbox against a synthetic loopback API and dummy token, using
+  an isolated copy of `dist`. The mock denied every non-GET request. Wrangler
+  queried the simulated existing `pr-1`, then attempted a PATCH to its settings;
+  the mock denied it and Wrangler exited with failure. No request reached
+  Cloudflare. The test did not reach or capture the deployment upload, and does
+  not establish effective bindings or prevent creation outside this mock. The
+  isolated files remain at `/tmp/opencode/vellora-preview-netmock-E8JoQktQ`.
+- With separate owner approval, ran a second isolated-network Wrangler mock at
+  `/tmp/opencode/vellora-preview-capture-bQ2y6LIm`, with only dummy credentials.
+  The loopback server accepted a synthetic PATCH and returned a synthetic empty
+  asset-upload session, then captured and rejected the deployment POST. It
+  observed the expected seven binding names, with Preview DB and SESSION IDs;
+  34 captured module parts included an entry matching the built `entry.mjs`.
+  Their canonical name/size/SHA-256 manifest hashes to
+  `f412a3131586c904ffb0e9113da60d8d56c598b3b9e13e3586f077d5b018d8ac`.
+  The mock's empty asset session and empty prior secrets are synthetic; this
+  does not verify actual asset uploads, inherited secrets, full multipart bytes,
+  external deployment behavior or deployed bindings. External TCP was blocked
+  in the sandbox; no Cloudflare request or actual deployment occurred.
+- Public Cloudflare documentation says Preview uploads assets from the branch
+  and that static asset manifests are associated with Worker versions; it says
+  uploading new files does not change earlier versions' assets. The documented
+  direct-upload flow nevertheless starts an asset-upload session at the parent
+  Worker script endpoint, matching the local mock. The docs do not establish
+  that this shared-parent operation meets the owner's instruction not to touch
+  production, nor the exact Preview deployment semantics or cost for this
+  account. Do not treat version immutability as authorization for that remote
+  mutation. References: `https://developers.cloudflare.com/workers/previews/configuration/`
+  and `https://developers.cloudflare.com/workers/static-assets/direct-upload/`.
+- Investigated a no-assets alternative in an isolated `bwrap` network namespace,
+  using copied build modules, local-only D1/KV IDs, local migrations and the
+  synthetic seed and KV marker. The first fixture omitted generated module
+  rules and could not start; retaining those rules allowed workerd to start,
+  but `/api/health`, `/api/readiness`, `/api/preview-kv-probe` and `/` all
+  returned 503. An assets-enabled local control using the same isolation also
+  returned 503 for the tested routes. Miniflare logged a failed attempt to
+  fetch Request.cf and fallback to a placeholder; the cause of the 503s was
+  not established. Therefore the test is inconclusive, not proof either that
+  assets are required or that an asset-free deployment works. No Cloudflare
+  network or credentials were used; fixtures remain at
+  `/tmp/opencode/vellora-no-assets-local-soIozQD2`.
+- A later diagnostic identified the 503 response body: Wrangler was being run
+  under Bun, whose fetch/dispatcher behavior prevents its local forwarding.
+  Repeating under Node 26.13.1 with the same isolated D1/KV fixture produced
+  readiness HTTP 200 and root HTTP 200 in the assets-enabled control. With
+  assets removed, readiness and the KV route returned HTTP 500 with a missing
+  `fetch` on an undefined value; root returned HTTP 200. This is local evidence
+  that the naive asset-free configuration fails for these API routes, not proof
+  about every possible deployment configuration. The old probe returned 404
+  in the control because its embedded expiry has elapsed; the remote marker
+  also passed its recorded expiry. Neither expired artifact nor marker may be
+  reused for a future attempt. No cloud requests were made in this comparison.
+- After the owner granted broad permission for local and remote commands and
+  clarified there are no production users or billing, the session stayed within
+  the existing D05 resources and Free plan, without a production deployment.
+  Wrangler's expired OAuth session was renewed non-interactively; credentials
+  and permissions were not printed. PR #8 checks still passed for the same
+  head, and a fresh read-only preflight observed one Preview, two `pr-1`
+  deployments, zero latest `secret_text` entries, and unauthenticated Access
+  redirects for both URLs. Account KV analytics reported low usage, subject to
+  lag.
+- Generated fresh UUID `57537652-bfb3-4593-b225-e58d4fe458bb`, observed its
+  exact key absent via list and read in the verified Preview and staging KV
+  namespaces, and wrote only the Preview marker with TTL 3600 seconds. The
+  provider reported success, but the immediate administrative read returned
+  404. The session stopped; no build, retry, deletion, staging write or
+  deployment followed. This was observed before `2026-12-04T13:22:28Z`.
+  The local file `/tmp/opencode/vellora-d05-marker-57537652-bfb3-4593-b225-e58d4fe458bb.json`
+  is the original pre-write creation record and does not reflect the write.
+
 ## Session handoff — 2026-12-04, Preview runtime verification
 
 - Start with `git status --short --branch` and preserve every modified and
