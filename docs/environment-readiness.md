@@ -4,6 +4,13 @@ Status: three isolated SESSION namespaces provisioned in the owner-confirmed
 account. Deployments, Access changes, migrations and cleanup require separate
 approval.
 
+Current evidence: Preview and staging have approved D1 migrations and the
+synthetic seed. Staging CI run `47297605540` passed deployment and authenticated
+readiness smoke together. Direct administrative D1 and KV marker tests passed;
+they did not verify deployed Preview runtime bindings or physical hardware
+isolation. A recovery drill remains pending. The dated paragraphs below describe
+earlier snapshots; see `progress.md` for the latest evidence.
+
 Update 2026-12-02: the owner authorized a one-time initial public bootstrap
 exception, and Preview `pr-1` was deployed from CI-passing commit
 `2fee6fe6f4bb4deeb26a0adf0a9851fcbbec9721`. The owner subsequently applied
@@ -36,7 +43,7 @@ cleanup remain deferred, and production remains undeployed.
 | --- | --- | --- |
 | Local / CI | Local workerd, fake payments, demo mail | Emulated KV; CI passed for the prior SHA |
 | PR preview | Named Worker Preview, fake payments, demo mail | `pr-1` deployed and Access checked; later deployments require approval |
-| Staging | Independent Worker and resources, sandbox payments, demo mail | Automated deployment and later manual Access smoke verified separately |
+| Staging | Independent Worker and resources, sandbox payments, demo mail | Later CI run passed automated deployment and authenticated readiness smoke together |
 | Public demo | Independent Worker and resources, sandbox payments, demo mail | Namespace verified; deployment not authorized |
 
 `wrangler.jsonc` declares the three provider-verified remote IDs for `SESSION`.

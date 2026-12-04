@@ -4,8 +4,8 @@ Execute in small vertical slices, not a single giant agent prompt. Checkboxes tr
 
 | Phase | Deliverables and task IDs | Depends | Exit gate |
 |---|---|---|---|
-| 0 Bootstrap — complete | B01 inventory installed versions + ADR; B02 Bun/strict TS/Oxc; B03 Cloudflare adapter and local workerd; B04 Hono RPC/Zod smoke; B05 Astro UI/Starwind/Tailwind/ClientRouter smoke; B06 Vitest/Playwright/CI; B07 Gitmoji hook and CI; B08.1 local deployment configuration; B08.2 approved early preview/staging smoke; B08.3 staging automation | minimal Astro | local gates and CI passed; staging deployment and subsequent manual protected smoke verified separately; no shared Astro/Hono session required |
-| 1 Persistence — local D01–D04 complete, D05 pending | D01 D1 local binding/types; D02 Drizzle schemas + migrations; D03 deterministic base seed; D04 repository context and scope tests; D05 approved environment isolation and migration smoke | 0 | fresh migrate/seed reproducible; DB integration in workerd; remote D05 separately approved and verified |
+| 0 Bootstrap — complete | B01 inventory installed versions + ADR; B02 Bun/strict TS/Oxc; B03 Cloudflare adapter and local workerd; B04 Hono RPC/Zod smoke; B05 Astro UI/Starwind/Tailwind/ClientRouter smoke; B06 Vitest/Playwright/CI; B07 Gitmoji hook and CI; B08.1 local deployment configuration; B08.2 approved early preview/staging smoke; B08.3 staging automation | minimal Astro | local gates and CI passed; staging deployment and authenticated smoke subsequently passed in the same run; no shared Astro/Hono session required |
+| 1 Persistence — complete | D01 D1 local binding/types; D02 Drizzle schemas + migrations; D03 deterministic base seed; D04 repository context and scope tests; D05 approved environment isolation and migration smoke | 0 | fresh migrate/seed reproducible; DB integration in workerd; remote D05 separately approved and verified |
 | 2 Identity/demo | A01 Better Auth; A02 workspace provisioning/server-issued opaque guest credential; A03 demo login role separation; A04 SSR/Hono D1 identity resolution; A05 rate limits + CSRF | 1 | cross-workspace, ownership and role negative tests; secure cookie round trip, expiry/revocation/rotation and login/logout tests; no shared admin |
 | 3 Catalog | C01 responsive shell + design tokens; C02 product/category/variant pages; C03 URL facets/search/paging; C04 R2 media adapter and image provenance | 2 | seeded catalog, filter refresh/back, variant SKU, keyboard and mobile tests |
 | 4 Admin/inventory | I01 scoped product CRUD/archive; I02 media upload restrictions; I03 inventory movements + SQL invariants/trigger spike; I04 dashboard/low stock | 3 | concurrent and rollback tests; admin cannot affect other workspace/base |
@@ -22,7 +22,7 @@ Execute in small vertical slices, not a single giant agent prompt. Checkboxes tr
   source imports. See `progress.md` for current verification and limitations.
 - [x] B01 inspect `package.json`, lockfile, Node, Bun and OpenCode versions; record verified versions and compatibility in ADR 0011.
 - [x] B02 strict TS, Oxc configuration and quality scripts; clean frozen installation verified locally.
-- [x] B03 adapter and Wrangler local workerd smoke, generated binding types and local configuration; shared Astro/Hono session is not required. Remote SESSION isolation remains pending.
+- [x] B03 adapter and Wrangler local workerd smoke, generated binding types and local configuration; shared Astro/Hono session is not required. Direct administrative KV marker isolation passed; effective Preview runtime binding remains unverified.
 - [x] B04 Hono health, validated echo, typed RPC and JSON 404 verified locally. This smoke does not establish guest identity or CSRF protection.
 - [x] B05 Starwind/Tailwind UI, native interaction and two-page ClientRouter smoke verified locally.
 - [x] B06 local unit, Workers and Playwright smoke; secret-free CI configured locally.
@@ -52,9 +52,9 @@ Suggested scripts (adapt to actual adapter): `bun run check` = format:check + li
 - [x] B07 PR title/range validation ran in GitHub CI; squash merges were performed.
 - [ ] B07 verify enforcement of branch protection and required squash/check policy remotely; the branch protection API returned 404 when inspected.
 - [x] B08.1 local environment configuration, generated build inspection and safety checks; remote bindings and Access were subsequently verified under B08.2.
-- [x] B08.2 minimal Preview and staging smoke and Access verified; remote KV marker isolation remains untested. Production remains undeployed.
-- [x] B08.3 staging automation is active: CI run 47079231815 deployed staging; its smoke failed, and separate manual smoke run 47092011528 later passed. Automatic Preview deployment and cleanup are deferred. Production remains undeployed.
-- [ ] D05 verify preview D1 migration target, isolated staging/public resources and schema-changing PR policy; no remote provisioning until authorized.
+- [x] B08.2 minimal Preview and staging smoke and Access verified. Direct administrative KV marker isolation passed; this does not verify Preview runtime bindings. Production remains undeployed.
+- [x] B08.3 staging automation is active: the initial deployment and later manual smoke were verified separately; CI run 47297605540 subsequently passed deployment and authenticated smoke together. Automatic Preview deployment and cleanup are deferred. Production remains undeployed.
+- [x] D05 Preview and staging migrations, seed and direct D1 marker isolation verified; all three agreed Preview runtime evidence requirements met, including owner-reported authenticated checks. See `progress.md` for evidence limits. Schema-changing PR policy remains a separate follow-up; production remains undeployed.
 - [ ] A06 verify Better Auth host/origin/cookie separation and Access; noindex nonproduction.
 - [ ] C05 verify catalog/PDP shared transition and URL filter back/forward; K05 cart/auth state refresh after navigation; P07 full Stripe redirect and return in staging.
 - [ ] J05 stage real Queue/Cron workflows and reconcile; R03 review existing workflows and practice rollback; promote same reviewed SHA only after approval.

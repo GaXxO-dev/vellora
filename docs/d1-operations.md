@@ -1,9 +1,15 @@
 # D1 operations — manual readiness
 
-The owner created the three databases in the approved account. No remote
-migration, seed, deployment or isolation smoke has been performed. All commands
-below are proposals, not approval to execute them. The production database
-must remain empty during D05. Never use schema push remotely.
+The owner created the three databases in the approved account. Preview and
+staging have migrations 0000–0005 and the synthetic `catalog-v1` seed. A
+staging deployment and authenticated readiness smoke passed in the same CI run.
+An approved direct administrative marker test demonstrated data separation
+between Preview and staging D1; it did not test a deployed Preview runtime or
+physical hardware isolation. Production D1 was last reported empty. See
+`progress.md` for evidence and remaining limits.
+
+All commands below are procedures, not approval to execute them again. The
+production database must remain empty during D05. Never use schema push remotely.
 
 | Environment | Database | ID |
 | --- | --- | --- |
@@ -22,9 +28,11 @@ content and ordered migration digest, not branch and merge SHA equality.
 ## Protected staging variables
 
 The owner maintains the `staging` GitHub Environment and its restrictions.
-Add `PREVIEW_D1_ID`, `STAGING_D1_ID`, and `PRODUCTION_D1_ID` with the respective
-IDs above. After a separately approved staging migration and schema verification,
-the owner independently sets `STAGING_D1_MIGRATIONS_SHA256` to the output of
+The six D1 target and readiness variables were approved and configured for the
+staging deployment recorded in `progress.md`. `PREVIEW_D1_ID`, `STAGING_D1_ID`,
+and `PRODUCTION_D1_ID` correspond to the IDs above. After a separately approved
+future staging migration and schema verification, the owner independently sets
+`STAGING_D1_MIGRATIONS_SHA256` to the output of
 `bun run scripts/migration-digest.ts` for that reviewed history. Do not copy
 the build's output into the protected variable automatically. The digest
 identifies files, not the current remote database: invalidate and independently
@@ -118,8 +126,7 @@ After migration, seed and separately approved deployment, Access smoke checks
 disabled in production and requires external Access protection in Preview and
 staging; never expose it publicly. Its query checks the required table names,
 payload version and actual bounded template hash; it is not a full schema audit
-or proof of isolation. For a future isolation smoke, first verify all IDs
-and ownership, approve synthetic marker writes to dedicated non-production
-databases, read each independently to confirm no cross-target visibility, then
-delete only those exact markers and verify cleanup. Do not touch production,
-shared customer data or run this test during D05.
+or proof of isolation. The separately approved direct D1 isolation test and
+exact-marker cleanup passed as recorded in `progress.md`; this does not verify
+the Preview Worker binding. Any repetition or runtime test requires its own
+review and approval. Do not touch production or shared customer data.

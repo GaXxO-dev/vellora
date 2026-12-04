@@ -1,22 +1,24 @@
 # Deployment strategy — Cloudflare Workers
 
-## Phase 1 D1 gate — readiness work in progress
+## Phase 1 D1 gate — readiness verified
 
 Local/test use emulated D1 bindings. Staging, Preview and production have
 separate owner-created databases and explicit source bindings. The staging
 validator checks independently protected identifiers and manual migration
 readiness evidence; the manual cross-environment path also applies the strict
-generated-config allowlist to staging and production. These changes do not approve a
-schema-dependent deployment. `/api/readiness` is a sanitized, read-only
+generated-config allowlist to staging and production. Preview and staging have
+the approved 0000–0005 migrations and synthetic seed; staging deployment and
+authenticated readiness passed in CI run `47297605540`. This does not authorize
+future deployments or migrations. `/api/readiness` is a sanitized, read-only
 shallow check and does not prove complete schema or remote isolation.
-Before introducing such a route or remote binding, separately review a gate
-that verifies approved account, Worker, distinct environment database IDs,
+Before future schema-dependent deployments or changes to remote bindings,
+separately review a gate that verifies approved account, Worker, distinct environment database IDs,
 migration target, application SHA and the exact migration hashes against
 independently protected evidence. A build-produced flag alone is insufficient.
 
-After separate owner approval, inventory resources and costs; provision distinct
-Preview, staging and future production D1 databases; verify ownership and
-isolation; prepare backup/restore and expand/contract compatibility; grant a
+For future environment or schema changes, after separate owner approval,
+inventory resources and costs; verify ownership and isolation; prepare
+backup/restore and expand/contract compatibility; grant a
 separate narrowly scoped migration credential without widening the staging
 deploy token; review and apply the exact migrations to the verified target;
 independently record and verify migration readiness; only then approve a
@@ -31,7 +33,9 @@ Access smoke failed. After the owner reported saving a previously unsaved
 Service Auth policy, a separate manual smoke passed against the deployed
 Worker. The original smoke failure's precise cause remains unconfirmed.
 Activation is now `true`. These are separate pieces of evidence, not a
-successful original end-to-end run. See `progress.md` for run IDs and versions.
+successful original end-to-end run. A later Phase 1 CI run `47297605540` passed
+checks, staging deployment and authenticated smoke together. See `progress.md`
+for run IDs and versions.
 
 The current scope is staging automation only. Secret-free CI and manually
 protected Worker Previews have operated successfully; automatic Preview
@@ -46,13 +50,14 @@ The reviewed, non-secret repository, owner, Worker names and exact staging
 origin used by local deployment helpers are centralized in
 `src/server/deployment-targets.ts`. These are trust anchors, not defaults that
 may be overridden by workflow inputs: smoke credentials must never be sent to a
-caller-selected origin. A future `SMOKE_ORIGIN` environment variable must match
-the reviewed origin exactly. When changing a target, review that file together
+caller-selected origin. The protected `SMOKE_ORIGIN` environment variable must
+match the reviewed origin exactly. When changing a target, review that file together
 with provider settings, `wrangler.jsonc`, independent negative test fixtures,
-protected environment variables and this documentation. The proposed Preview
-parent is not an existing approved resource. Account and SESSION IDs still
-require an independently protected manifest; centralizing names does not prove
-artifact provenance or resource ownership.
+protected environment variables and this documentation. The existing Preview
+uses the `vellora` parent, also designated for future production; the separate
+`vellora-preview` parent is only a proposal. Independently protected account and
+SESSION IDs remain necessary; centralizing names does not prove artifact
+provenance or resource ownership.
 
 Preview and cleanup remain literal `if: false` scaffolds. Staging is a
 reusable workflow, not a Preview automation. Its build job checks out the
@@ -237,14 +242,14 @@ ADR 0012 makes D1 the future authority for server-issued opaque guest credential
 
 Worker Previews provide stable named branch/PR URLs and unique deployment URLs. Version URLs use an uploaded version's configured resources and are NOT isolated PR environments. Do not use them as PR previews; disable or protect unused Version URLs. `astro preview` is a local built app check, not a cloud deployment. The staging build selects the Wrangler environment at build time; inspect its generated configuration and verify the installed adapter/Wrangler procedure before any deployment. Do not append `--env` blindly to generated build config. Use the pinned local Wrangler, not latest in CI. Separate staging Worker or named `env.staging`, with all non-inherited bindings/vars explicitly configured. Pin compatibility date and versions. The manual B08.2 procedure is proposed in [environment readiness](environment-readiness.md); it authorizes no operations.
 
-The `previews` block defines preview variables and resource bindings; do not assume automatic D1/KV/R2 clones. Phase 0 provisioned distinct SESSION namespaces and verified their bindings, but remote KV data isolation was not tested. After Phase 1, dedicated preview-only shared D1/KV/R2 may serve compatible read/UI work only with proven namespace/workspace isolation; sharing the same resource ID shares the underlying data and is not physical per-PR isolation. Schema-changing/destructive/concurrent integration PRs require their own D1 (and separate mutable KV/R2 where needed), seed and cleanup manifest; fail closed if missing. Never automatically migrate shared preview DB for arbitrary branch schemas. When D1 is introduced, configure both `previews.d1_databases` and the separate preview migration configuration to the same intended resource; remote migration requires separate approval and checked IDs. Record resource IDs and ownership/TTL; deleting a Preview does not delete manually bound resources. Review quotas and retention/costs. No production service bindings in previews. Assets stay top-level per Cloudflare docs. Verify session binding inserted by Astro points to preview-safe KV.
+The `previews` block defines preview variables and resource bindings; do not assume automatic D1/KV/R2 clones. Distinct SESSION namespaces and D1 databases were provisioned for Preview and staging. Direct administrative marker tests showed D1 and KV data separation between those environments; they did not verify deployed Preview runtime bindings or physical hardware isolation. Shared Preview resources may serve compatible read/UI work only with appropriate namespace/workspace isolation; sharing the same resource ID shares the underlying data and is not physical per-PR isolation. Schema-changing/destructive/concurrent integration PRs require their own D1 (and separate mutable KV/R2 where needed), seed and cleanup manifest; fail closed if missing. Never automatically migrate shared preview DB for arbitrary branch schemas. Both `previews.d1_databases` and the separate preview migration configuration specify the Preview D1; future remote migrations require separate approval and checked IDs. Record resource IDs and ownership/TTL; deleting a Preview does not delete manually bound resources. Review quotas and retention/costs. No production service bindings in previews. Assets stay top-level per Cloudflare docs. Verify session binding inserted by Astro points to preview-safe KV.
 
 ### Resource and credential boundaries
 
 | Resource | Required isolation and lifecycle |
 | --- | --- |
 | SESSION KV | Separate namespace IDs for preview, staging and public demo; per-PR namespaces when physical isolation is required. Verify generated binding and actual target. |
-| D1 | Future separate databases per environment; schema-changing PRs get dedicated D1. Verify migration target and rollback/restore plan before separately approved migration. |
+| D1 | Separate databases exist per environment; schema-changing PRs require dedicated D1. Verify migration target and rollback/restore plan before separately approved migration. |
 | R2 | Future separate buckets per environment; dedicated bucket for PRs requiring physical isolation. Prefixes alone do not isolate credentials or buckets. |
 | Queues, Cron and email | Future non-production queues and DLQs must never target production consumers; previews cannot consume queues or receive scheduled invocations. Current mail is demo-only; no arbitrary recipients. |
 | Secrets, service bindings and Access | Separate secrets and least-privilege tokens per environment. Service bindings reach deployed Workers, not sibling previews; never point them at production. Protect preview and staging hosts with Access and test both denial and authorized access. |
@@ -287,7 +292,7 @@ Do not rebuild with drifting deps; use same SHA/lock/toolchain, verify environme
 
 ## Lifecycle and gates
 
-Phase 0 is complete: CI, protected Preview and staging bootstrap are verified, with staging deployment and later manual smoke recorded separately. Phase 1: resource matrix, D1 migrations/seed + cross-environment isolation. Phase 2: preview auth/cookies and origin verification. Phases 3–7: preview each feature; staging sandbox integration once ready. Phase 8: stage real queues/cron/DLQ and a separately implemented, approved email allowlist. Phase 10: review, promotion, public demo smoke and rollback drill. Preview/staging deployment gates become routine only after authorization. Never defer all infrastructure work to release.
+Phase 0 is complete: CI, protected Preview and staging bootstrap are verified; a later Phase 1 staging deployment and authenticated smoke also passed together. Phase 1 is complete: Preview and staging migrations/seed, direct D1/KV data-isolation tests and the three agreed D05 Preview runtime evidence requirements passed, with owner-reported authenticated checks and the provenance limitations recorded in `progress.md`. Schema-changing PR policy remains a follow-up. Phase 2: preview auth/cookies and origin verification, only after owner prioritization. Phases 3–7: preview each feature; staging sandbox integration once ready. Phase 8: stage real queues/cron/DLQ and a separately implemented, approved email allowlist. Phase 10: review, promotion, public demo smoke and rollback drill. Preview/staging deployment gates become routine only after authorization. Never defer all infrastructure work to release.
 
 Rollback: record prior Worker version and test Wrangler rollback for code/config. It does NOT revert D1, KV, R2, Stripe or queues. Use expand/contract migrations, backup and restore plan, verify old code against new schema, pause/roll forward if incompatible. Never reset shared/public DB to fix a preview. Record incident and reconciliation tasks. No destructive operation without explicit approval.
 
