@@ -1,5 +1,20 @@
 # Progress
 
+## Pre-Phase-2 follow-up — PR CI
+
+- PR #9 checks passed in GitHub Actions run `47348192767` for commit
+  `f852df4b18a48e442a515650f22ec72645ca3c66`, with no check-run
+  annotations. The staging job was skipped, so this does not verify its new
+  artifact upload/download Actions, deployment or smoke. The PR remains open;
+  merging it may automatically deploy staging because
+  `STAGING_DEPLOY_ENABLED` is `true`. This follow-up is a local documentation
+  change, not part of the CI-tested commit.
+- Prepared a separate secret-free PR workflow that builds a staging-configured
+  artifact, uploads it and verifies its SHA and manifest on a second runner
+  using the same pinned upload/download Actions as staging. It performs no
+  deployment and receives no cloud credentials. Its GitHub execution and
+  compatibility with the actual protected deployment remain to be verified.
+
 ## Pre-Phase-2 follow-up — schema policy and branch protection
 
 - Adopted the explicit manual schema-changing PR policy in
