@@ -13,17 +13,22 @@
     "typecheck": "astro check",
     "test": "vitest run",
     "test:workers": "vitest run --config vitest.workers.config.ts",
-    "test:e2e": "astro build && CLOUDFLARE_ENV=test astro build && playwright test",
+    "test:e2e": "bun run scripts/test-e2e.ts",
     "test:commits": "bun run tests/validate-commit.check.ts",
     "cf:types": "wrangler types",
     "cf:types:check": "wrangler types --check",
-    "check": "bun run format:check && bun run lint && bun run typecheck && bun run test && bun run test:workers && bun run test:commits && bun run cf:types:check"
+    "db:generate": "drizzle-kit generate",
+    "db:check": "drizzle-kit check && bun run scripts/check-schema.ts",
+    "db:migrate:local": "wrangler d1 migrations apply DB --env local --local --persist-to .wrangler/state",
+    "db:seed:local": "bun run scripts/seed-local.ts",
+    "check": "bun run format:check && bun run lint && bun run typecheck && bun run db:check && bun run test && bun run test:workers && bun run test:commits && bun run cf:types:check"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.9",
     "@hono/zod-validator": "0.9.1",
     "@starwind-ui/astro": "1.6.0",
     "astro": "7.4.13",
+    "drizzle-orm": "0.45.4",
     "hono": "4.13.23",
     "zod": "4.6.7"
   },
@@ -34,6 +39,7 @@
     "@cloudflare/vitest-plugin": "1.10.2",
     "@playwright/test": "1.65.1",
     "@tailwindcss/vite": "4.3.5",
+    "drizzle-kit": "0.31.11",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "starwind": "3.7.0",

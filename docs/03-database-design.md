@@ -1,5 +1,23 @@
 # Database design — SQLite / D1
 
+Phase 1 local work introduces a versioned `catalog_templates` snapshot in
+addition to the normalized workspace tables. The JSON is canonically serialized,
+SHA-256 hashed and bounded to 256 KiB. Triggers reject update, delete and
+replacement of an existing version. These are application-level safeguards,
+not provider access control. The snapshot is a provisioning template, not the
+Phase 3 public read model. Phase 2 owns workspace provisioning and identity.
+No authenticated context or guest mutation is implemented by this schema.
+Mutable entity IDs use canonical lowercase UUIDs. Migration 0004 bounds UTC
+timestamps to 8,640,000,000,000,000 ms, EUR minor units to
+9,007,199,254,740,991, and stock, dimensions and image ordering to signed
+32-bit maxima; existing lower-bound and integer checks continue to apply.
+The migration rejects incompatible existing rows rather than rewriting them.
+Migration 0005 rejects legacy invalid catalog keys and category cycles before
+installing insert-cycle and text-storage/NUL key guards. It aborts rather than
+repairing incompatible data. The recursive legacy scan has not been benchmarked
+for very large or deep category hierarchies. Reparent categories in an order
+that does not create an intermediate cycle.
+
 Logical design, not an applied migration. Validate SQL and Drizzle mappings on workerd before use. Use plural domain tables; retain Better Auth generated table/column names. UUIDs or ULIDs as text; UTC integer timestamps (choose milliseconds consistently), EUR minor units integer; booleans integer with checks. FK constraints, NOT NULL, uniqueness, CHECK constraints and indexes belong in migrations, not only TypeScript. Use composite scoped keys/FKs where practical to prevent cross-workspace references.
 
 ## Relationships

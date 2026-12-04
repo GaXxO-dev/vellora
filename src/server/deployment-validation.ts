@@ -47,7 +47,6 @@ function validateTarget(value: unknown, environment: "preview" | "staging" | "pr
     throw new Error(`${environment} must not bind additional KV namespaces`);
   }
   for (const key of [
-    "d1_databases",
     "r2_buckets",
     "services",
     "workflows",
@@ -86,6 +85,58 @@ function validateTarget(value: unknown, environment: "preview" | "staging" | "pr
     throw new Error(`${environment} SESSION requires an explicit KV namespace id`);
   }
   return id.toLowerCase();
+}
+
+function validateDatabase(
+  value: unknown,
+  environment: "preview" | "staging" | "production",
+): string {
+  const config = object(value, environment);
+  if (!Array.isArray(config.d1_databases) || config.d1_databases.length !== 1) {
+    throw new Error(`${environment} requires exactly one D1 database`);
+  }
+  const database = object(config.d1_databases[0], `${environment}.DB`);
+  const expectedName = `vellora-${environment}-db`;
+  if (
+    Object.keys(database).some(
+      (key) => !["binding", "database_name", "database_id", "migrations_dir"].includes(key),
+    ) ||
+    database.binding !== "DB" ||
+    database.database_name !== expectedName ||
+    (database.migrations_dir !== "drizzle" && database.migrations_dir !== "../../drizzle") ||
+    typeof database.database_id !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(database.database_id) ||
+    /^00000000-0000-4000-8000-00000000000[12]$/.test(database.database_id)
+  ) {
+    throw new Error(`${environment} has an unsupported D1 binding`);
+  }
+  return database.database_id;
+}
+
+function assertDatabases(actual: string[], approved: unknown[]): void {
+  if (
+    approved.some((value) => typeof value !== "string") ||
+    new Set(approved).size !== 3 ||
+    actual.some((value, index) => value !== approved[index])
+  ) {
+    throw new Error("D1 targets do not match the independent approved manifest");
+  }
+}
+
+export function validatePreviewMigrationConfig(value: unknown, previewId: string): void {
+  const config = object(value, "preview migration configuration");
+  if (
+    Object.keys(config).some(
+      (key) =>
+        !["$schema", "name", "account_id", "compatibility_date", "d1_databases"].includes(key),
+    ) ||
+    config.name !== "vellora-preview-migrations" ||
+    config.account_id !== "172313ac8b361802ca128d312f4fddb6" ||
+    config.compatibility_date !== "2026-11-01" ||
+    validateDatabase(config, "preview") !== previewId
+  ) {
+    throw new Error("Preview migration target mismatch");
+  }
 }
 
 /** Throws on missing, mis-targeted, unsafe, or shared SESSION configuration. */
@@ -135,6 +186,14 @@ export function validateDeploymentArtifacts(
       throw new Error("Generated SESSION target does not match the approved manifest");
     }
   }
+  assertDatabases(
+    [
+      validateDatabase(prod, "production"),
+      validateDatabase(prod.previews, "preview"),
+      validateDatabase(stage, "staging"),
+    ],
+    [targets.productionD1Id, targets.previewD1Id, targets.stagingD1Id],
+  );
 }
 
 /**
@@ -148,7 +207,11 @@ export function validateStagingDeploymentArtifact(
     sessionId: string;
     previewSessionId: string;
     productionSessionId: string;
+    stagingD1Id: string;
+    previewD1Id: string;
+    productionD1Id: string;
   },
+  environment: "staging" | "production" = "staging",
 ): void {
   const stage = object(value, "staging artifact");
   const allowed = new Set([
@@ -264,7 +327,6 @@ export function validateStagingDeploymentArtifact(
     "send_email",
     "connect",
     "r2_buckets",
-    "d1_databases",
     "vectorize",
     "ai_search_namespaces",
     "ai_search",
@@ -315,9 +377,11 @@ export function validateStagingDeploymentArtifact(
     ).size !== 3 ||
     typeof stage.account_id !== "string" ||
     stage.account_id.toLowerCase() !== approved.accountId.toLowerCase() ||
-    stage.name !== deploymentTargets.workers.staging ||
+    stage.name !== deploymentTargets.workers[environment] ||
     stage.topLevelName !== deploymentTargets.workers.production ||
-    stage.targetEnvironment !== "staging" ||
+    (environment === "staging"
+      ? stage.targetEnvironment !== "staging"
+      : stage.targetEnvironment !== undefined) ||
     stage.main !== "entry.mjs" ||
     stage.no_bundle !== true
   ) {
@@ -331,10 +395,12 @@ export function validateStagingDeploymentArtifact(
   ) {
     throw new Error("Unsupported staging assets");
   }
-  const sessionId = validateTarget(stage, "staging");
+  const sessionId = validateTarget(stage, environment);
   const previews = object(stage.previews, "staging.previews");
   if (
-    Object.keys(previews).some((key) => !["kv_namespaces", "vars", "observability"].includes(key))
+    Object.keys(previews).some(
+      (key) => !["kv_namespaces", "vars", "observability", "d1_databases"].includes(key),
+    )
   ) {
     throw new Error("Unsupported preview configuration");
   }
@@ -343,10 +409,36 @@ export function validateStagingDeploymentArtifact(
   }
   const previewId = validateTarget(previews, "preview");
   if (
-    sessionId !== approved.sessionId.toLowerCase() ||
+    sessionId !==
+      (environment === "staging"
+        ? approved.sessionId
+        : approved.productionSessionId
+      ).toLowerCase() ||
     previewId !== approved.previewSessionId.toLowerCase()
   ) {
     throw new Error("SESSION target does not match the approved manifest");
+  }
+  assertDatabases(
+    environment === "staging"
+      ? [
+          approved.productionD1Id,
+          validateDatabase(previews, "preview"),
+          validateDatabase(stage, "staging"),
+        ]
+      : [
+          validateDatabase(stage, "production"),
+          validateDatabase(previews, "preview"),
+          approved.stagingD1Id,
+        ],
+    [approved.productionD1Id, approved.previewD1Id, approved.stagingD1Id],
+  );
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
+      approved.productionD1Id,
+    ) ||
+    /^00000000-0000-4000-8000-00000000000[12]$/.test(approved.productionD1Id)
+  ) {
+    throw new Error("Invalid production D1 target");
   }
   for (const target of [stage, previews]) {
     const namespace = object((target.kv_namespaces as unknown[])[0], "SESSION");
@@ -370,7 +462,6 @@ export function validateStagingDeploymentArtifact(
     "queues",
     "connect",
     "r2_buckets",
-    "d1_databases",
     "vectorize",
     "ai_search_namespaces",
     "ai_search",

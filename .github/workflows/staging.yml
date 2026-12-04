@@ -88,8 +88,8 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum --check <<'CHECKSUMS'
-          dc9d78f6c8993d694b5417c7b8e26039f5df6fa3bec7ead08273b4c66190032c  package.json
-          91cca6671938466fc02ee0c8dd61a9da1304b675d052b2f587395eeb467649d1  bun.lock
+          c925d1b6d6745e144615658c91889bea581f6790e9ebda44583d392e7298050d  package.json
+          e9da3f81c99a645d658c8fb195125add220e0073d97e84c8f292f6072561e0ac  bun.lock
           f53a05b6bfa66f9b6abf56ed023d1b120f2ecf65e46461d5e2d1a85dfc22a728  bunfig.toml
           CHECKSUMS
           mkdir "$RUNNER_TEMP/tooling"
@@ -110,6 +110,12 @@ jobs:
           STAGING_SESSION_ID: ${{ vars.STAGING_SESSION_ID }}
           PREVIEW_SESSION_ID: ${{ vars.PREVIEW_SESSION_ID }}
           PRODUCTION_SESSION_ID: ${{ vars.PRODUCTION_SESSION_ID }}
+          PREVIEW_D1_ID: ${{ vars.PREVIEW_D1_ID }}
+          STAGING_D1_ID: ${{ vars.STAGING_D1_ID }}
+          PRODUCTION_D1_ID: ${{ vars.PRODUCTION_D1_ID }}
+          STAGING_D1_MIGRATIONS_SHA256: ${{ vars.STAGING_D1_MIGRATIONS_SHA256 }}
+          STAGING_D1_READY_ACCOUNT_ID: ${{ vars.STAGING_D1_READY_ACCOUNT_ID }}
+          STAGING_D1_READY_DATABASE_ID: ${{ vars.STAGING_D1_READY_DATABASE_ID }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"

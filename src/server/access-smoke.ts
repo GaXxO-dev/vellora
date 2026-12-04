@@ -6,11 +6,14 @@ const checks = [
   "configuration",
   "unauthenticated_home",
   "unauthenticated_health",
+  "unauthenticated_readiness",
   "unauthenticated_api_404",
   "unauthenticated_html_404",
   "unauthenticated_astro_get",
   "unauthenticated_session_get",
   "unauthenticated_api_session_get",
+  "unauthenticated_api_db_get",
+  "unauthenticated_astro_db_get",
   "unauthenticated_astro_post",
   "unauthenticated_session_post",
   "unauthenticated_api_session_post",
@@ -20,6 +23,8 @@ const checks = [
   "authenticated_asset",
   "authenticated_health",
   "health_payload",
+  "authenticated_readiness",
+  "readiness_payload",
   "authenticated_api_404",
   "authenticated_html_404",
   "authenticated_astro_get",
@@ -28,6 +33,8 @@ const checks = [
   "authenticated_session_post",
   "authenticated_api_session_get",
   "authenticated_api_session_post",
+  "authenticated_api_db_get",
+  "authenticated_astro_db_get",
   "internal",
 ] as const;
 type SmokeCheck = (typeof checks)[number];
@@ -174,11 +181,14 @@ export async function smokeAccess(
   const unauthenticated = [
     ["unauthenticated_home", "/", "GET"],
     ["unauthenticated_health", "/api/health", "GET"],
+    ["unauthenticated_readiness", "/api/readiness", "GET"],
     ["unauthenticated_api_404", "/api/not-a-route", "GET"],
     ["unauthenticated_html_404", "/nonexistent-page", "GET"],
     ["unauthenticated_astro_get", "/session-smoke/astro", "GET"],
     ["unauthenticated_session_get", "/session-smoke/session", "GET"],
     ["unauthenticated_api_session_get", "/api/session-smoke", "GET"],
+    ["unauthenticated_api_db_get", "/api/db-smoke", "GET"],
+    ["unauthenticated_astro_db_get", "/db-smoke", "GET"],
     ["unauthenticated_astro_post", "/session-smoke/astro", "POST"],
     ["unauthenticated_session_post", "/session-smoke/session", "POST"],
     ["unauthenticated_api_session_post", "/api/session-smoke", "POST"],
@@ -280,6 +290,21 @@ export async function smokeAccess(
   )
     fail("health_payload", "INVALID_HEALTH_RESPONSE");
   pass("health_payload");
+  const readiness = await get("authenticated_readiness", "/api/readiness", 200, "application/json");
+  let readinessPayload: unknown;
+  try {
+    readinessPayload = await readiness.json();
+  } catch {
+    return fail("readiness_payload", "INVALID_HEALTH_RESPONSE");
+  }
+  if (
+    typeof readinessPayload !== "object" ||
+    readinessPayload === null ||
+    !("status" in readinessPayload) ||
+    readinessPayload.status !== "ready"
+  )
+    fail("readiness_payload", "INVALID_HEALTH_RESPONSE");
+  pass("readiness_payload");
   await get("authenticated_api_404", "/api/not-a-route", 404, "application/json");
   await get("authenticated_html_404", "/nonexistent-page", 404, "text/html");
   const testRoutes = [
@@ -289,6 +314,8 @@ export async function smokeAccess(
     ["authenticated_session_post", "/session-smoke/session", "POST"],
     ["authenticated_api_session_get", "/api/session-smoke", "GET"],
     ["authenticated_api_session_post", "/api/session-smoke", "POST"],
+    ["authenticated_api_db_get", "/api/db-smoke", "GET"],
+    ["authenticated_astro_db_get", "/db-smoke", "GET"],
   ] as const;
   for (const [check, path, method] of testRoutes) {
     const response = await fetchSafe(check, path, { headers, method });

@@ -4,9 +4,9 @@ Vellora is an in-progress furniture and home decoration ecommerce portfolio, not
 
 ## Current status
 
-Phase 0 provides two SSR smoke pages, Astro ClientRouter navigation, a Starwind component and a typed Hono API smoke on Cloudflare workerd. It is not a finished store: catalog, authentication, guest identity, carts and checkout are future work. Local checks and browser tests have passed; GitHub CI has not yet run remotely, and remote preview/staging smoke (B08.2) is blocked pending separate approval. See [progress](docs/progress.md) for evidence and limitations.
+Phase 0 provides two SSR smoke pages, Astro ClientRouter navigation, a Starwind component and a typed Hono API smoke on Cloudflare workerd. GitHub CI and approved Preview and staging bootstrap smoke have run. Phase 1 D01–D04 are complete locally; remote D1 isolation and migration readiness remain pending. It is not a finished store: catalog UI, authentication, guest identity, carts and checkout are future work. See [progress](docs/progress.md) for evidence and limitations.
 
-The stack is Astro SSR, Starwind UI Astro, Tailwind 4, native TypeScript, Hono RPC and Zod on Cloudflare Workers. D1, Better Auth, R2, Queues and Stripe sandbox are planned, not claims of completed integration.
+The stack is Astro SSR, Starwind UI Astro, Tailwind 4, native TypeScript, Hono RPC and Zod on Cloudflare Workers. Local/test D1 and Drizzle are under development; remote D1, Better Auth, R2, Queues and Stripe sandbox remain future work.
 
 [ADR 0012](docs/adr/0012-guest-identity.md) specifies future server-issued opaque guest credentials resolved independently by SSR and Hono against D1. Astro Sessions are optional UI hints, not shared Hono authorization. The current smoke is not an identity or security implementation; guest mutations remain blocked until expiry, revocation/rotation, secure cookies, CSRF/origin checks, ownership and replay-safe scoped cart merge are implemented and tested.
 
@@ -55,8 +55,8 @@ required. Use `/commit` to propose commit groups before staging or committing.
 ## Known limitations
 
 - The application is a bootstrap smoke, not an operational ecommerce store.
-- Real environment resource IDs, remote isolation, Cloudflare Access and GitHub
-  CI execution are unverified; B08.2 requires separate approval.
+- Remote D1 resources, migration readiness and isolation remain unverified and
+  require separate approval; remote KV marker isolation has not been tested.
 - Static assets are public and have separate headers; personalized responses
   remain private and non-cacheable.
 - Workers Logs sampling can omit events and may incur costs after deployment.

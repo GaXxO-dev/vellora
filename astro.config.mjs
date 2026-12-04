@@ -7,7 +7,7 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   output: "server",
   outDir: process.env.CLOUDFLARE_ENV === "test" ? "./.test-dist" : "./dist",
-  adapter: cloudflare({ imageService: "compile" }),
+  adapter: cloudflare({ imageService: "compile", remoteBindings: false }),
   vite: {
     plugins: [tailwindcss()],
     define: {
