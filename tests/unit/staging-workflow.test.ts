@@ -3,6 +3,17 @@ import { spawnSync } from "node:child_process";
 import { expect, it } from "vitest";
 import { deploymentTargets } from "@/server/deployment-targets";
 
+it("disables setup-node automatic package caching in CI and staging", () => {
+  for (const path of [".github/workflows/ci.yml", ".github/workflows/staging.yml"]) {
+    const workflow = readFileSync(path, "utf8");
+    const setups = workflow.match(
+      /- uses: actions\/setup-node@[^\n]+\n\s+with:\n\s+node-version: "26\.13\.1"\n\s+package-manager-cache: false/g,
+    );
+    expect(setups?.length).toBe(path.endsWith("ci.yml") ? 1 : 2);
+    expect(workflow.match(/- uses: actions\/setup-node@/g)?.length).toBe(setups?.length);
+  }
+});
+
 it("downloads the expected artifact ID directly into the verified directory", () => {
   const workflow = readFileSync(".github/workflows/staging.yml", "utf8");
   expect(workflow).toMatch(

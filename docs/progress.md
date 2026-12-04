@@ -1,5 +1,63 @@
 # Progress
 
+## Pre-Phase-2 follow-up — schema policy and branch protection
+
+- Adopted the explicit manual schema-changing PR policy in
+  `docs/deployment-strategy.md`: classify the whole diff, use dedicated D1 for
+  schema-changing Previews, review expand/contract and recovery, and prepare
+  independently verified migration readiness before merging code that could
+  automatically deploy to staging. Current digest validation does not detect
+  every schema-dependent code change or prove remote database contents.
+- Read-only GitHub inspection on 2026-12-04 found active repository ruleset
+  `28553776` for the default branch. Effective rules require a PR and strict
+  `checks` from GitHub Actions, block branch deletion and non-fast-forward
+  updates, and the ruleset has no configured bypass actors. Repository settings
+  allow squash merging but not merge commits or rebase merging. The ruleset
+  requires zero approving reviews. This is observed configuration, not proof
+  from an attempted bypass or a second-person review. No remote setting changed.
+- Prepared SHA-pinned Node 24 Actions upgrades on branch
+  `chore/pre-phase-2-readiness`: checkout v7.0.1, setup-node v7.2.0,
+  upload-artifact v7.0.2 and download-artifact v8.0.2. Automatic
+  package-manager caching is explicitly disabled. Official action metadata
+  confirms the artifact ID inputs/output and Node 24 runtime for the pinned
+  artifact versions. Local checks and browser tests do not exercise GitHub's
+  hosted action runtime or the protected staging artifact transfer. GitHub
+  verification remains pending and must not be described as completed.
+  `bun run check` passed 107 unit tests, 26 Workers tests and six commit checks;
+  `bun run build`, `bun run test:e2e` (18 tests) and `git diff --check` passed.
+- With specific owner authorization, performed a local-only synthetic SQLite
+  backup and restore on 2026-12-04 in
+  `/tmp/opencode/vellora-recovery-drill-npKy4Adn`. Applied the six existing
+  migration SQL files to a newly created source database, inserted a synthetic
+  template and workspace, backed it up, changed and added source rows, then
+  restored the backup into a new isolated file. The restored snapshot contained
+  the original workspace and template, excluded the later source changes, and
+  matched all 85 schema objects. SQLite integrity and foreign-key checks passed;
+  the immutable-template trigger and foreign-key rejection also passed. The
+  source retained its later changes, and the backup SHA-256 remained
+  `517b6fdef7dfedde4f329f32ceb71bab271b07a8a3590ddc7287814d49b46c4f`.
+  The local elapsed time was 0.016 seconds and is not a remote RTO.
+- This was SQLite's local backup API, not a D1/workerd or Cloudflare Time Travel
+  restore, real catalog seed, backup of remote data, or end-to-end Worker
+  recovery. Cloudflare documents Time Travel restoration as an in-place
+  destructive operation and Free retention as seven days. A separately
+  authorized remote recovery drill and release recovery plan remain pending
+  before public release. No remote restoration, database deletion,
+  provisioning or account change was performed.
+
+## D05 — merge and staging follow-up
+
+- PR #8 checks passed in run `47345019883` for head `6c244ac49cb83a7506268d9ee462d2dcf21f068e`.
+  With the owner's authorization, squash-merged it as
+  `3aa232f2653bb34027e67632f5ca1e8e6543b413`. The repository variable
+  `STAGING_DEPLOY_ENABLED` remained `true`, so the main push can trigger a
+  staging deployment. Main CI run `47345444704` passed checks, staging build,
+  staging deployment and authenticated Access smoke. The deploy log reported
+  Worker version `c9ac171e-3833-41da-aca0-e7dc9fffd325` for the merged SHA.
+  GitHub also reported Node 20 action deprecation warnings. This follow-up
+  remains a local uncommitted documentation change; pushing another main
+  commit would trigger staging again.
+
 ## D05 — 2026-12-04, Preview runtime evidence completed
 
 - On the owner's broad D05 authorization, rechecked PR #8: head

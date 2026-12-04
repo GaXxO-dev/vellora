@@ -50,7 +50,7 @@ Suggested scripts (adapt to actual adapter): `bun run check` = format:check + li
 - [x] B05 shared ClientRouter in two smoke pages, Starwind/RPC interaction after repeated forward/back navigation, reduced motion, no duplicate requests.
 - [x] B07 local commit validator and hook, with valid/invalid checks.
 - [x] B07 PR title/range validation ran in GitHub CI; squash merges were performed.
-- [ ] B07 verify enforcement of branch protection and required squash/check policy remotely; the branch protection API returned 404 when inspected.
+- [x] B07 inspect remote branch protection and squash/check configuration: the active default-branch ruleset requires PRs and `checks`, blocks deletion and non-fast-forward updates, and the repository allows squash merges only. This is configuration evidence, not an adversarial bypass test; the ruleset requires zero approving reviews.
 - [x] B08.1 local environment configuration, generated build inspection and safety checks; remote bindings and Access were subsequently verified under B08.2.
 - [x] B08.2 minimal Preview and staging smoke and Access verified. Direct administrative KV marker isolation passed; this does not verify Preview runtime bindings. Production remains undeployed.
 - [x] B08.3 staging automation is active: the initial deployment and later manual smoke were verified separately; CI run 47297605540 subsequently passed deployment and authenticated smoke together. Automatic Preview deployment and cleanup are deferred. Production remains undeployed.
