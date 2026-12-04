@@ -3,12 +3,42 @@ import { spawnSync } from "node:child_process";
 import { expect, it } from "vitest";
 import { deploymentTargets } from "@/server/deployment-targets";
 
+it("disables setup-node automatic package caching in CI and staging", () => {
+  for (const path of [".github/workflows/ci.yml", ".github/workflows/staging.yml"]) {
+    const workflow = readFileSync(path, "utf8");
+    const setups = workflow.match(
+      /- uses: actions\/setup-node@[^\n]+\n\s+with:\n\s+node-version: "26\.13\.1"\n\s+package-manager-cache: false/g,
+    );
+    expect(setups?.length).toBe(path.endsWith("ci.yml") ? 1 : 2);
+    expect(workflow.match(/- uses: actions\/setup-node@/g)?.length).toBe(setups?.length);
+  }
+});
+
 it("downloads the expected artifact ID directly into the verified directory", () => {
   const workflow = readFileSync(".github/workflows/staging.yml", "utf8");
   expect(workflow).toMatch(
     /artifact-ids: \$\{\{ needs\.build\.outputs\.artifact_id \}\}\s+path: \$\{\{ runner\.temp \}\}\/download\s+merge-multiple: true/,
   );
   expect(workflow).toContain('"$RUNNER_TEMP/download/staging.tar.gz"');
+});
+
+it("uses the staging artifact Actions in a secret-free PR verification workflow", () => {
+  const staging = readFileSync(".github/workflows/staging.yml", "utf8");
+  const verification = readFileSync(".github/workflows/artifact-verification.yml", "utf8");
+  expect(verification).toMatch(/on:\s+pull_request:/);
+  expect(verification).not.toMatch(/secrets\.|environment:|workflow_call|wrangler deploy/);
+  for (const action of ["checkout", "setup-node", "upload-artifact", "download-artifact"]) {
+    const pattern = new RegExp(`actions/${action}@([0-9a-f]{40})`, "g");
+    const stagingPins = [...staging.matchAll(pattern)].map((match) => match[1]);
+    const verificationPins = [...verification.matchAll(pattern)].map((match) => match[1]);
+    expect(stagingPins.length).toBeGreaterThan(0);
+    expect(verificationPins.length).toBeGreaterThan(0);
+    expect(new Set([...stagingPins, ...verificationPins]).size).toBe(1);
+  }
+  expect(verification).toContain("artifact-ids: ${{ needs.build.outputs.artifact_id }}");
+  expect(verification).toContain(
+    'python3 scripts/staging-artifact.py restore "$SOURCE_SHA" "$ARCHIVE_SHA256"',
+  );
 });
 
 it("keeps both staging job guards aligned with the reviewed repository", () => {

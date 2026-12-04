@@ -24,7 +24,45 @@ deploy token; review and apply the exact migrations to the verified target;
 independently record and verify migration readiness; only then approve a
 matching deployment and smoke. Dedicated databases are required for
 schema-changing or concurrent Preview work. Missing or ambiguous evidence
-stops the operation. Worker rollback does not revert database state.
+  stops the operation. Worker rollback does not revert database state.
+
+### Schema-changing PR policy
+
+Until a separately reviewed automated gate covers schema compatibility and
+independently protected evidence, this policy is a **manual release gate**, not
+an automatic guarantee. A passing PR check does not authorize an automatic
+deployment of schema-dependent code. Because successful pushes to `main` can
+deploy staging, do not merge such a PR until staging is prepared and its
+independent migration-readiness evidence matches the exact migrations. If that
+cannot be established, leave the PR unmerged; do not change
+`STAGING_DEPLOY_ENABLED` without specific owner approval.
+
+1. Classify the entire diff, not just migration files. Treat database schema,
+   migration history, queries, ORM models, seed assumptions and application
+   code requiring a schema change as schema-sensitive. Uncertain classification
+   is schema-sensitive.
+2. Review migration SQL and immutable historical migrations, test clean
+   migration and seed plus upgrade from the previous schema, and test old/new
+   application compatibility. Use expand/contract; a Worker rollback does not
+   roll back D1. Destructive or incompatible changes need a separately reviewed
+   recovery and cutover plan.
+3. Use a dedicated, non-production D1 database for each schema-changing or
+   concurrently mutating Preview, with explicit account, binding IDs, owner,
+   quota, retention, seed and cleanup manifest. Do not migrate the shared
+   Preview or staging database for an arbitrary PR. If a dedicated environment
+   cannot be safely prepared, skip remote Preview and document the limitation.
+4. Before a remote migration or deploy, obtain the applicable explicit
+   approval; independently verify the target, exact SQL hashes, application SHA,
+   Access, least-privilege migration credential, backup and restoration plan.
+   Record the migration outcome and independent readiness evidence before
+   enabling deployment of the matching code. Never treat a successful build or
+   an application-produced flag as proof of the remote database state.
+5. The current staging validator compares a protected migration digest and
+   account/database identifiers, but does not detect every schema-dependent
+   application change, prove database contents, or independently bind all
+   reviewed compatibility decisions to the application SHA. Reviewers must
+   enforce these omissions manually until a tested replacement gate exists.
+   On mismatch or ambiguous result, stop and inspect before retrying.
 
 ## Staging automation — active
 
