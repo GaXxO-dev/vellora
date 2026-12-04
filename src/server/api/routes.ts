@@ -6,6 +6,7 @@ import { z } from "zod";
 import { reportDiagnostic } from "@/server/diagnostics";
 import { readTemplateFingerprint } from "@/server/db/smoke";
 import { databaseReady } from "@/server/db/readiness";
+import { previewKvProbe } from "@/server/preview-kv-probe";
 import {
   issueSmokeToken,
   smokeCookie,
@@ -14,6 +15,10 @@ import {
   smokeExtraCookie,
   validateSmokeToken,
 } from "@/server/session-smoke";
+
+declare const __VELLORA_PREVIEW_KV_PROBE__: boolean;
+declare const __VELLORA_PREVIEW_KV_PROBE_EXPIRES__: number;
+declare const __VELLORA_PREVIEW_KV_PROBE_ID__: string;
 
 type ApiEnv = {
   Bindings: Cloudflare.Env;
@@ -54,6 +59,16 @@ export const api = new Hono<ApiEnv>()
     if (c.env.APP_ENV === "production") return c.notFound();
     const ready = await databaseReady(c.env.DB);
     return ready ? c.json({ status: "ready" }, 200) : c.json({ status: "unavailable" }, 503);
+  })
+  .get("/api/preview-kv-probe", async (c) => {
+    const status = await previewKvProbe(
+      c.env,
+      __VELLORA_PREVIEW_KV_PROBE__,
+      __VELLORA_PREVIEW_KV_PROBE_EXPIRES__,
+      __VELLORA_PREVIEW_KV_PROBE_ID__,
+    );
+    if (status === "disabled") return c.notFound();
+    return status === "ready" ? c.json({ status }, 200) : c.json({ status }, 503);
   })
   .get("/api/db-smoke", async (c) => {
     if (!smokeEnabled(c.env)) return c.notFound();

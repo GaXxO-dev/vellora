@@ -12,6 +12,7 @@ test("production build disables smoke endpoints and remains private and noindex"
     "/api/session-smoke",
     "/db-smoke",
     "/api/db-smoke",
+    "/api/preview-kv-probe",
   ]) {
     for (const method of ["GET", "POST"]) {
       const response = await request.fetch(`${origin}${path}`, { method });
