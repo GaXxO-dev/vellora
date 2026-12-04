@@ -17,6 +17,9 @@ Execute in small vertical slices, not a single giant agent prompt. Checkboxes tr
 | 10 Release | R01 abuse/security audit; R02 accessibility/performance and responsive; R03 verify existing CI deployment and promotion gates; R04 approved public deploy and smoke; R05 README/case study | 8 (+9 if chosen) | all PRD Must requirements, test evidence, safe public demo, rollback/cleanup documented |
 
 ## Phase 0 execution checklist
+- Phase 0 follow-up (P13, B02/B06/B08): centralize reusable project targets
+  without weakening independent deployment guards, and establish verified `@/`
+  source imports. See `progress.md` for current verification and limitations.
 - [x] B01 inspect `package.json`, lockfile, Node, Bun and OpenCode versions; record verified versions and compatibility in ADR 0011.
 - [x] B02 strict TS, Oxc configuration and quality scripts; clean frozen installation verified locally.
 - [x] B03 adapter and Wrangler local workerd smoke, generated binding types and local configuration; shared Astro/Hono session is not required. Remote SESSION isolation remains pending.

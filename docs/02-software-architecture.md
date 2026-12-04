@@ -39,6 +39,13 @@ scripts/ tests/{unit,integration,e2e,fixtures}/ drizzle/ docs/ .opencode/
 ```
 Each module can contain schema, repository, service, validator, routes and errors as needed. Do not generate empty abstractions. Domain services receive explicit actor/workspace and dependency context, not framework globals. Repositories use Drizzle, parameterized SQL for critical paths, and mandatory workspace scoping. Schema barrel exports all tables to Drizzle Kit. Browser imports server types only (`import type`).
 
+Cross-directory application imports use `@/` for `src/`, configured in `tsconfig.json`.
+Astro resolves this mapping; standalone Vitest configurations enable Vite's
+`resolve.tsconfigPaths`. Same-directory imports may remain relative. This is
+not a universal runtime alias: standalone scripts, configuration, CSS and other
+tools must use a verified resolver or relative paths. Alias syntax does not
+permit browser imports of server implementation or deployment trust anchors.
+
 ## Request lifecycle and routing
 Bootstrap spike: check current Astro/adapter compatibility, use documented `src/fetch.ts` advanced routing Hono integration and Cloudflare `cf()` handler where appropriate. Verify entrypoint via build and real workerd local request, not just TS. Explicitly mount API and auth/webhooks, then let Astro handle pages. Preserve Astro cookies, request context, cache headers, static assets and 404s; ensure `/api/*` unknown routes return JSON 404. Test queue/scheduled exports with installed adapter. If direct routing is blocked, use Astro catch-all API endpoint delegating to Hono as a temporary documented fallback, retaining RPC.
 

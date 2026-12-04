@@ -3,9 +3,9 @@ import { Hono, type Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { reportDiagnostic } from "../diagnostics";
-import { readTemplateFingerprint } from "../db/smoke";
-import { databaseReady } from "../db/readiness";
+import { reportDiagnostic } from "@/server/diagnostics";
+import { readTemplateFingerprint } from "@/server/db/smoke";
+import { databaseReady } from "@/server/db/readiness";
 import {
   issueSmokeToken,
   smokeCookie,
@@ -13,7 +13,7 @@ import {
   smokeEnabled,
   smokeExtraCookie,
   validateSmokeToken,
-} from "../session-smoke";
+} from "@/server/session-smoke";
 
 type ApiEnv = {
   Bindings: Cloudflare.Env;

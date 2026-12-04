@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { expect, it } from "vitest";
+import { deploymentTargets } from "@/server/deployment-targets";
 
 it("downloads the expected artifact ID directly into the verified directory", () => {
   const workflow = readFileSync(".github/workflows/staging.yml", "utf8");
@@ -10,14 +11,21 @@ it("downloads the expected artifact ID directly into the verified directory", ()
   expect(workflow).toContain('"$RUNNER_TEMP/download/staging.tar.gz"');
 });
 
+it("keeps both staging job guards aligned with the reviewed repository", () => {
+  const workflow = readFileSync(".github/workflows/staging.yml", "utf8");
+  expect(
+    workflow.split(`github.repository == '${deploymentTargets.github.repository}'`),
+  ).toHaveLength(3);
+});
+
 it("restricts manual smoke to the trusted main dispatch without deploy credentials", () => {
   const workflow = readFileSync(".github/workflows/staging-smoke.yml", "utf8");
   expect(workflow).toMatch(/on:\s+workflow_dispatch:\s+permissions:/);
   expect(workflow).toContain("github.event_name == 'workflow_dispatch'");
-  expect(workflow).toContain("github.repository == 'GaXxO-dev/vellora'");
+  expect(workflow).toContain(`github.repository == '${deploymentTargets.github.repository}'`);
   expect(workflow).toContain("github.ref == 'refs/heads/main'");
   expect(workflow).toContain('test "$GITHUB_EVENT_NAME" = workflow_dispatch');
-  expect(workflow).toContain('test "$GITHUB_REPOSITORY" = GaXxO-dev/vellora');
+  expect(workflow).toContain(`test "$GITHUB_REPOSITORY" = ${deploymentTargets.github.repository}`);
   expect(workflow).toContain('test "$GITHUB_REF" = refs/heads/main');
   expect(workflow).toMatch(
     /environment: staging\s+concurrency:\s+group: vellora-staging\s+cancel-in-progress: false/,
@@ -39,7 +47,7 @@ it("fails the case-sensitive guard for non-main or untrusted events and reposito
   if (!guard) throw new Error("Missing dispatch guard");
   const base = {
     GITHUB_EVENT_NAME: "workflow_dispatch",
-    GITHUB_REPOSITORY: "GaXxO-dev/vellora",
+    GITHUB_REPOSITORY: deploymentTargets.github.repository,
     GITHUB_REF: "refs/heads/main",
   };
   const run = (changes: Record<string, string>) =>

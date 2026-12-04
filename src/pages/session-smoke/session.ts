@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
-import { smokeEnabled } from "../../server/session-smoke";
+import { smokeEnabled } from "@/server/session-smoke";
 
 export const prerender = false;
 
