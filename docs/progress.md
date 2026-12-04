@@ -1,5 +1,442 @@
 # Progress
 
+## Session handoff — 2026-12-04, Preview runtime verification
+
+- Start with `git status --short --branch` and preserve every modified and
+  untracked file. The owner approved creating the current
+  `feat/preview-runtime-verification` branch from `origin/main`, at
+  `dddcfca48e1fa9693e58426d4b9bac4bad8a07bb`. Nothing is staged. The local
+  `main` branch is older; do not assume the current branch is `main`.
+  The earlier `feat/phase-1-data-foundation` branch remains intact.
+- The `.opencode/skills/cloudflare-workers/SKILL.md` and `docs/progress.md`
+  changes predate this work; review them and obtain the owner's explicit
+  approval before including either in a commit. Never discard, overwrite,
+  stash or silently commit existing work. Additional uncommitted changes
+  implement and test the Preview KV probe and reconcile operations docs; see
+  `git status` for the authoritative list. No commit or push is authorized.
+- Phase 1 D01–D04 are locally complete; D05 remains open. Preview and staging
+  D1 have migrations 0000–0005 and synthetic `catalog-v1`; staging deployment
+  and authenticated readiness smoke passed in CI run `47297605540`. Approved
+  direct administrative D1 and KV marker isolation tests passed and exact
+  marker cleanup was verified subject to KV eventual consistency. These tests
+  do not prove physical hardware isolation or deployed Preview runtime bindings.
+  Production D1 was last reported empty; do not touch production.
+- The owner agreed D05 needs all three: effective Preview `DB` and `SESSION`
+  binding evidence; authenticated Preview D1 readiness plus unauthenticated
+  Access denial; and a synthetic KV read from the deployed Preview Worker.
+  `docs/preview-runtime-verification.md` contains the candidate and constraints.
+  The currently deployed Preview `pr-1`, deployment
+  `86e612e7-4f1e-420d-a19e-8aafa821ff51`, reported the expected Preview KV
+  namespace but no D1 binding; it predates the readiness route. A future
+  deployment requires its own effective-binding evidence.
+- The candidate probe requires an explicitly enabled build, Preview runtime,
+  fresh build-time UUIDv4 and expiry within one hour. It reads only the
+  corresponding synthetic key and returns a bounded status. Build-time UUID
+  syntax validation does not prove freshness: generate a new ID per remote
+  attempt and verify absence in both namespaces. A second static security
+  review confirmed that a fresh ID mitigates stale-marker confusion; it did not
+  run tests or establish the full diff. External Access, credential/secret
+  inheritance and effective bindings are not yet independently proven for a
+  new deployment.
+- Latest local checks: `bun run check` passed 106 unit, 26 Workers and six
+  commit checks; `bun run test:e2e` passed 18 tests, including local opted-in
+  runtime behavior and HTTP 404 after expiry. `git diff --check` passed.
+  The exact one-hour build boundary and remote runtime remain unverified. CI
+  is configured to exercise the test but has not run for these uncommitted
+  changes. A future time-limited artifact will be separately built; verify its
+  exact source, settings, binding IDs and hash rather than treating source CI as
+  evidence of that exact artifact.
+- Approved read-only Preview preflight observed one Preview and two deployments
+  for `pr-1` against documented Free limits of 100 each. Both then-current
+  URLs returned unauthenticated 302 redirects to a `cloudflareaccess.com`
+  domain without following redirects; the exact Access team/policy,
+  authenticated behavior and future URLs are unverified. The then-latest
+  Preview secret-summary read reported zero `secret_text` bindings, not proof
+  about Preview Base or future inheritance. Wrangler may inherit existing
+  deployment secrets despite `--ignore-base-config`. Cloudflare can
+  automatically delete old Previews/deployments at limits: recheck counts and
+  stop before any operation that could trigger deletion.
+- Next: review the complete diff and propose precise safe commit group(s),
+  explicitly identifying the two pre-existing changed files and requesting
+  approval before including either. Ask separately before staging/commit, push,
+  merge, deployments, remote Cloudflare mutations, variable or credential
+  changes, or any restoration/deletion. `STAGING_DEPLOY_ENABLED=true` must not
+  change without approval; a successful push to `main` can trigger staging.
+  Do not send staging Access credentials to Preview. Cloudflare Free only; no
+  paid resources or upgrades. Never reveal credentials or tokens.
+- After D05, discuss and prioritize all remaining work with the owner before
+  starting Phase 2, including schema-changing PR policy, remote branch protection,
+  GitHub Actions Node warnings, and the recovery drill before public release.
+  Keep remote runtime/KV/Access and recovery evidence distinct and do not claim
+  unperformed checks.
+
+## D05 — approved verification branch
+
+- After owner approval and confirming the committed trees matched, created and
+  switched to `feat/preview-runtime-verification` from `origin/main` at
+  `dddcfca48e1fa9693e58426d4b9bac4bad8a07bb`. The earlier
+  `feat/phase-1-data-foundation` branch was not deleted or rewritten.
+- Existing modified and untracked files remain in the working tree, unstaged.
+  The prior `.opencode/skills/cloudflare-workers/SKILL.md` change is preserved;
+  no commit, push or deployment was performed. Any inclusion of the pre-existing
+  skill or progress changes in a commit still requires the owner's approval.
+
+## D05 — approved main fetch
+
+- With separate owner approval, ran `git fetch origin main`. The fetched main
+  SHA is `dddcfca48e1fa9693e58426d4b9bac4bad8a07bb`, matching the local
+  `origin/main` ref and the current branch's committed tree. Their histories
+  diverge due to the squash merge: `git rev-list --left-right --count
+  FETCH_HEAD...HEAD` reports one fetched-main commit and two branch commits.
+  The local `main` branch was not changed.
+- No branch switch, staging, commit, push, deployment or remote Cloudflare
+  operation occurred. Existing working-tree changes remain unstaged. Any new
+  branch or Git mutation beyond the approved fetch needs owner approval.
+
+## D05 — local CI and Git provenance review
+
+- The current CI runs the updated `bun run test:e2e`, which locally builds and
+  exercises an opted-in Preview KV probe. This is a workflow configuration
+  finding, not evidence that CI has run for the uncommitted changes. A later
+  remote test requires a new marker and short-lived build; the exact resulting
+  artifact is not the one tested by CI and requires separate source, settings,
+  binding and hash verification before approval and upload.
+- The local `main` ref remains at `02e60727739fa8fcbe69a9f0d86972c8cdb0c119`.
+  The locally recorded `origin/main` ref points to the PR #7 squash commit
+  `dddcfca48e1fa9693e58426d4b9bac4bad8a07bb`, and its committed tree matches
+  current HEAD. These local refs were not refreshed and do not establish the
+  current remote state. The working branch retains pre-squash history; plan
+  any new branch, commit and PR against the actual remote state only after
+  explicit approval. The existing skill and progress changes remain uncommitted.
+- No remote action, branch switch, commit, push, deployment or staging-variable
+  change occurred.
+
+## D05 — approved Preview headroom and unauthenticated Access checks
+
+- With separate owner approval, read the Cloudflare Preview and deployment
+  lists for Worker `vellora`: the API reported one Preview in total and two
+  deployments for `pr-1`, with pagination totals matching the returned counts.
+  Cloudflare currently documents Free limits of 100 Previews per Worker and
+  100 deployments per Preview. This is a point-in-time observation; verify
+  headroom again immediately before any separately approved deployment.
+- The Preview and latest-deployment metadata identified the previously recorded
+  stable and deployment `workers.dev` hostnames. Unauthenticated GET requests
+  to those exact origins returned HTTP 302 to a `cloudflareaccess.com` domain;
+  redirects were not followed and no credentials were sent. The exact Access
+  team, policy and authenticated behavior were not independently verified, nor
+  were future deployment URLs.
+- No remote mutation, deployment, variable or credential change, commit or push
+  occurred. Future deployment approval and other preflight gates remain pending.
+
+## D05 — approved Preview deployment metadata read
+
+- With separate owner approval, used a read-only Cloudflare API request for the
+  latest deployment of Preview `pr-1` under Worker `vellora`, filtering the
+  response to non-secret binding types and allowlisted IDs. Deployment
+  `86e612e7-4f1e-420d-a19e-8aafa821ff51` reported SESSION as KV namespace
+  `0ac91137993547ab9bc0fb39b577ce13`; the returned environment contained no
+  `DB` binding. This is the older Preview, not evidence about a future
+  deployment. No credential, secret value or raw provider response was shown.
+- The first local inspection attempt used an incorrect credential-file path and
+  made no request; the corrected attempt succeeded without changing credentials.
+  Access coverage, Preview Base and secret inheritance, deployment headroom and
+  current runtime isolation remain unverified. No remote mutation, deployment,
+  commit or push occurred.
+
+## D05 — approved Preview secret-summary read
+
+- With separate owner approval, Wrangler 4.170.0 queried the latest deployment
+  of Preview `pr-1` on Worker `vellora` using `preview secret list --json`.
+  The response contained zero `secret_text` bindings; output was filtered and
+  no secret values were shown. This does not establish Preview Base contents,
+  other binding types, effective resource IDs, Access coverage, deployment
+  counts or future inheritance behavior. It is not evidence that a different
+  deployment or Preview is secret-free.
+- No remote mutation, deployment, credential or variable change, commit or
+  push was performed. Other Preview preflight checks remain pending.
+
+## D05 — read-only Preview inventory preparation
+
+- Local inspection of Wrangler 4.170.0 identified the command
+  `wrangler preview secret list` for the latest Preview deployment. Its handler
+  reads Preview deployment metadata and emits secret summaries. This has not
+  been executed remotely in this work and does not by itself establish Preview
+  Base configuration, effective resource IDs, Access coverage or deployment
+  count. Any inspection must avoid secret values and distinguish missing
+  permissions from an empty list.
+- The read-only deployment API identified earlier may expose deployment `env`,
+  but its account-specific behavior and safe output filtering remain unverified.
+  No remote action, deployment, commit or push occurred.
+
+## D05 — expired-artifact HTTP verification
+
+- The follow-up security review confirmed the per-build UUID mitigates stale
+  marker confusion when operators generate a fresh UUID for each remote
+  attempt. It continued to flag unverified Access, binding and secret boundaries
+  and requested HTTP-level expiry coverage.
+- Added an opted-in, short-lived build and local workerd HTTP test. After its
+  embedded expiry, the probe returned 404; the separate active-build test still
+  verifies 200 with a marker and 503 without one. `bun run check` passed with
+  106 unit and 26 Workers tests; `bun run test:e2e` passed all 18 tests. The
+  first check stopped on formatting and passed after correction. The security
+  review was static and did not independently run these commands or inspect the
+  full Git diff.
+- The exact one-hour build boundary and remote runtime behavior remain
+  unverified. Fresh remote marker generation and absence checks, artifact
+  provenance, Access, effective bindings and secret inheritance remain
+  prerequisites. No remote action, deployment, commit or push occurred.
+
+## D05 — independent review and marker correction
+
+- An independent read-only security review found that reusing a fixed marker
+  could produce a false positive, and identified unverified Access, binding and
+  credential boundaries. The probe now requires a UUIDv4 fixed at build time;
+  its synthetic key and value include that UUID. Each test build generates a
+  fresh UUID, and workerd tests reject an earlier run's key or value. A remote
+  attempt must independently generate a fresh UUID and check both namespaces
+  before writing; syntax validation alone cannot prove freshness.
+- Added build-gate tests rejecting absent, malformed, expired or overlong
+  expiry and missing or malformed IDs. `bun run check` passed with 106 unit
+  tests, 26 Workers tests and six commit checks. `bun run test:e2e` passed all
+  17 tests after the marker change. The deployed-artifact HTTP response after
+  expiry is not yet tested end to end; function tests cover expiry, including
+  expiry during a KV read.
+- The reviewer did not establish the exact Git diff in its environment or
+  independently execute tests. External Access coverage, effective bindings,
+  potential inherited Preview secrets and deployed artifact provenance remain
+  prerequisites, not established guarantees. A follow-up review was requested.
+  No remote action, deployment, commit or push occurred.
+
+## D05 — local probe retirement and Preview API review
+
+- The opted-in Preview KV probe now requires a compile-time absolute expiry no
+  more than one hour after build time. It returns 404 after that expiry,
+  including if expiry occurs during the KV read; it remains disabled in staging,
+  production and normal builds. This limits active exposure without deleting
+  resources or requiring another deployment, but does not erase code or old
+  deployment URLs. Separately approved marker cleanup or expiry is still needed.
+- `bun run check` passed with 105 unit tests and 26 Workers tests; `bun run
+  test:e2e` passed all 17 tests, including the opted-in build against local
+  workerd. An opted-in build without an expiry failed as intended. The first
+  check exposed a test mock type error; the fixture was corrected and the
+  subsequent check passed.
+- Local inspection of Wrangler 4.170.0 identified a read-only Preview
+  deployment API path and that the implementation consumes its `env`; actual
+  API response content, permissions and effective binding completeness are not
+  verified. Wrangler may inherit existing Preview deployment secrets: ignoring
+  Base configuration does not establish that no secrets are inherited. See
+  `preview-runtime-verification.md`. Verify these independently without
+  revealing values before proposing deployment.
+- The code and procedure have been reviewed locally, not by an independent
+  security reviewer. No remote action, deployment, commit or push occurred.
+
+## D05 — automated local Preview probe verification
+
+- Extended `bun run test:e2e` to build the opted-in probe in a run-owned
+  temporary directory, seed only an emulated local KV namespace and exercise
+  built workerd instances. The Preview runtime returns the expected 200 for
+  the synthetic marker and 503 for a missing marker; staging and production
+  return 404 even with the probe compiled in. The ordinary production build
+  continues to deny the route. The generated configuration's production KV ID
+  is an emulation identifier in this test: all operations use `--local`.
+- `bun run check` passed with 105 unit tests, 25 Workers tests and six commit
+  checks; `bun run test:e2e` passed all 17 tests. The E2E command also rebuilt
+  the normal production artifact. No remote action or Git operation occurred.
+- Cloudflare documents automatic deletion of the oldest Preview or deployment
+  when the corresponding limit is reached. Confirm headroom and stop before
+  any deployment that could trigger automatic deletion. See
+  `preview-runtime-verification.md`. Independent security review, effective
+  Preview binding inspection, artifact provenance, Access and probe retirement
+  remain pending.
+
+## D05 — local Preview runtime probe candidate
+
+- Added a build-opt-in, Preview-only Hono KV probe and workerd tests. The probe
+  reads one fixed synthetic key and returns only a bounded status; it is not
+  identity, authentication or an authorization mechanism. External Preview
+  Access and an independently verified effective SESSION binding remain
+  prerequisites. A normal build leaves the probe disabled.
+- `bun run check` passed: 105 unit tests, 25 Workers tests and six commit
+  checks, plus formatting, lint, Astro Check, schema and generated type checks.
+  `bun run build` and `bun run test:e2e` passed; the latter ran 16 browser tests
+  including normal production-build probe denial.
+- An explicitly opted-in local build was exercised against local workerd and an
+  isolated synthetic KV fixture: Preview returned 200 with the expected status,
+  while production and staging runtime settings returned 404. The fixture
+  remains under `/tmp/opencode/vellora-preview-probe-73m_gg62`. This was a
+  manual local verification, not yet an automated regression in CI. The normal
+  E2E run rebuilt `dist` without the opt-in.
+- The first local attempt failed with invalid Preview payment settings; the
+  next exposed that an `import.meta.env` flag compiled to false despite the
+  requested opt-in. The flag was changed to an explicit Vite-defined constant,
+  after which the local workerd verification passed. A formatting check also
+  failed before formatting was corrected and the final check passed.
+- Independent security review, automated coverage of the opted-in build,
+  Preview effective binding inspection, approved source/artifact provenance,
+  Access and probe retirement strategy remain unresolved. No remote operation,
+  deployment, commit or push was performed during this work.
+
+## Documentation reconciliation — Phase 1
+
+- Updated `docs/d1-operations.md`, `docs/deployment-strategy.md`,
+  `docs/environment-readiness.md` and `docs/05-implementation-roadmap.md` to reflect the recorded Preview/staging
+  migrations, staging deployment and integrated smoke, and direct administrative
+  D1/KV marker tests. Historical entries remain as snapshots. D05 closure,
+  Preview runtime bindings, schema-changing PR policy and a recovery drill remain
+  pending; the scope of any further remote action requires separate approval.
+- The owner agreed that D05 Preview verification should include effective
+  deployed binding evidence, a real Preview D1 readiness query and a Preview
+  runtime KV read. `docs/preview-runtime-verification.md` records the proposed
+  safety boundaries and unresolved execution details; it authorizes no remote
+  actions or Git operations.
+
+## D05 — approved remote KV data-isolation test
+
+- After owner approval, confirmed that the account's Preview SESSION namespace
+  `0ac91137993547ab9bc0fb39b577ce13` and staging SESSION namespace
+  `8ce7351712fa4e81a5280d3a0f5f5cc6` existed and matched `wrangler.jsonc`.
+  Wrangler 4.170.0 rejected `kv namespace list --json`; the list command without
+  that unsupported option succeeded. Initial exact-key reads returned 404 and
+  prefix listings showed neither newly generated synthetic key in either target.
+- Wrote a Preview marker with a one-hour TTL. The namespace listing showed the
+  key, but its immediate value read returned 404; the test stopped because of
+  this ambiguity. After the owner authorized the prudent continuation, a later
+  read returned the exact expected Preview value. Wrote the staging marker with
+  a one-hour TTL and verified its exact value. Namespace prefix listings showed
+  only the respective marker in each namespace.
+- Deleted only the two exact test keys. Subsequent administrative prefix
+  listings returned no matching keys in either namespace. KV is eventually
+  consistent: these listings do not establish immediate removal of cached
+  values in every location. The initial 404 is compatible with cached absence
+  but its cause was not independently established.
+- This test demonstrates separation through the administrative KV path at the
+  time tested, not physical hardware isolation or the effective bindings of
+  deployed Workers. Runtime Preview isolation and the D1 recovery drill remain
+  pending. No production mutation, resource deletion, deployment, credential
+  or variable change, commit or push was performed. Account-wide quota usage was
+  not independently verified.
+
+## D05 — approved remote D1 data-isolation test
+
+- After explicit owner approval, verified the configured account and the names
+  and IDs of `vellora-preview-db` (`ac12de0b-52f2-4715-bc48-0a58a2094d4b`)
+  and `vellora-staging-db` (`4ef78b07-91b6-4b66-8ed3-1e08633c6aec`) using
+  Wrangler 4.170.0. Both synthetic marker IDs were absent from both databases.
+  The owner reported no other Cloudflare usage that day or other active services;
+  account-wide quota usage was not independently verified. Recent usage reported
+  for the two target databases was low.
+- Inserted the synthetic expired workspace marker
+  `a1f10000-0000-4000-8000-000000000001` in Preview and confirmed that staging
+  did not see it. Inserted
+  `a1f10000-0000-4000-8000-000000000002` in staging and independently verified
+  that each database contained only its own marker with the expected fields.
+  Each exact-field cleanup deleted one row; final reads confirmed both marker IDs
+  absent from both databases. The SQL result metadata reported 23 rows read and
+  eight rows written across the marker operations, including indexed writes.
+- This establishes data separation through direct administrative D1 access at
+  the time of the test; it does not prove physical hardware isolation or the
+  effective binding of a deployed Preview Worker. Remote Preview runtime
+  isolation, KV marker isolation and a recovery drill remain pending. No
+  production operation, deployment, credential or variable change, commit or
+  push was performed.
+
+## Session handoff — 2026-12-04
+
+Historical snapshot: the direct D1 and KV marker tests have since been
+performed; see the newer D05 entries above. Other unverified runtime and
+recovery limitations below remain applicable.
+
+- PR #7 is merged, but the current local branch remains
+  `feat/phase-1-data-foundation` at
+  `e0d89a0a02746de811db67c9b66acda78ac4e925`. The corresponding squash
+  commit on `main` is `dddcfca48e1fa9693e58426d4b9bac4bad8a07bb`;
+  their committed trees matched when compared. Do not assume the local branch
+  has moved to `main`.
+- Preserve the uncommitted changes in `docs/progress.md` and
+  `.opencode/skills/cloudflare-workers/SKILL.md`. The latter replaces an
+  absolute remote-mutation prohibition with explicit owner approval for each
+  Cloudflare operation and scope. No commit, push, branch switch, stash or
+  cleanup is authorized by this handoff.
+- The next candidate is an explicitly scoped remote D1 isolation test using
+  synthetic markers and narrowly targeted cleanup in Preview and staging.
+  This test has **not** been run or specifically approved. Propose its exact
+  targets, writes, reads, cleanup, failure handling and Free-plan cost impact;
+  obtain owner approval before any remote mutation. Never touch production.
+- The authenticated staging readiness smoke proves a real query to the
+  configured staging D1, not physical cross-environment isolation. Remote
+  Preview runtime isolation, remote KV marker isolation and a restore drill
+  remain unverified. A full restore drill is deferred until before public
+  release. The protected migration digest is a manual readiness attestation,
+  not proof of the current D1 state; invalidate it after restore, drift or
+  target changes.
+- Preserve `STAGING_DEPLOY_ENABLED=true` unless the owner explicitly approves
+  changing it. A new successful push to `main` can trigger staging deployment.
+  The owner uses Cloudflare Free and does not approve paid upgrades or services.
+
+## D05 — staging deployment and readiness smoke
+
+- The owner approved the six non-secret D1 target/readiness variables in the
+  protected `staging` GitHub Environment and the subsequent PR merge and
+  staging deployment. The existing main-only branch policy and existing
+  environment secrets were checked; `STAGING_DEPLOY_ENABLED` was not changed.
+- PR #7 was squash-merged as `dddcfca48e1fa9693e58426d4b9bac4bad8a07bb`.
+  The merged tree matched the reviewed PR head. CI run
+  `47297605540` passed checks, staging build, deployment and authenticated
+  Access smoke in the same execution. The smoke verified unauthenticated
+  readiness denial, authenticated readiness success and both test-only D1
+  routes returning 404.
+- A read-only Cloudflare status check confirmed staging Worker version
+  `3ea934f6-41b3-4a13-8c52-748914cc054e` serving 100% of traffic. Version
+  bindings independently show `DB` targeting staging D1
+  `4ef78b07-91b6-4b66-8ed3-1e08633c6aec` and the existing staging SESSION.
+  Production D1 still reports zero tables and zero write queries. This does
+  not verify remote Preview runtime isolation, remote KV isolation or recovery.
+- GitHub warned that pinned checkout and setup-node actions target deprecated
+  Node.js 20 and are being forced onto Node.js 24. Review action updates in a
+  separate change; the run itself passed.
+
+## D05 — approved staging migration and seed
+
+- After the owner's explicit approval, rechecked the approved account, PR #7
+  CI-passing SHA `e0d89a0a02746de811db67c9b66acda78ac4e925`, migration digest
+  `c440e00e562a44b40f5d244fc7a2b9e1b73da2d93d19333ef842cd14f5c5833b`
+  and staging database ID `4ef78b07-91b6-4b66-8ed3-1e08633c6aec`.
+  The empty staging database returned Time Travel bookmark
+  `00000002-00000000-00005137-38619cda58ba81d4b14b5ddcc853e4ba`.
+- Applied only migrations 0000–0005 and the synthetic `catalog-v1` seed to
+  staging. Wrangler reported no pending migrations, all six names were recorded,
+  `PRAGMA foreign_key_check` returned no rows, and 86 schema objects and their
+  SQL matched Preview. The stored template's actual UTF-8 bytes verified as
+  33,985 bytes and SHA-256
+  `407784a8f770d602ddb8ca8d4258145860458419b9de33780f19c3dfe4f9f326`.
+  Post-seed bookmark: `00000002-00000016-00005137-37b0d0f39cf753068546b926cc81b2c1`.
+- The existing staging Worker still serves version
+  `0b32c4df-5ff0-46a8-b163-224e8a10c390` and has no D1 binding. Production
+  D1 still reports zero tables and zero write queries. No deployment, restore,
+  protected-variable modification, PR merge or remote isolation smoke occurred.
+  Bookmarks are not evidence of a completed restore drill.
+
+## D05 — approved Preview migration and seed
+
+- PR #7 CI run `47296320441` passed for
+  `e0d89a0a02746de811db67c9b66acda78ac4e925`; the staging job was skipped.
+  Following the owner's explicit conditional approval, the configured account
+  and Preview D1 ID `ac12de0b-52f2-4715-bc48-0a58a2094d4b` were independently
+  rechecked. Before migration, D1 reported zero tables and Time Travel returned
+  bookmark `00000001-00000000-00005137-eabce03989d63908aeba5e62a198d47c`.
+- Applied only migrations 0000–0005 to the Preview database; Wrangler reported
+  success, the migration list reported none pending, and read-only inspection
+  showed the six migration names and expected schema objects. Applied the
+  deterministic `catalog-v1` seed once. A separate read verified version 1,
+  33,985 UTF-8 bytes and SHA-256
+  `407784a8f770d602ddb8ca8d4258145860458419b9de33780f19c3dfe4f9f326`
+  by hashing the actual stored content, not only the stored hash field.
+- Staging and production D1 were independently checked and still reported zero
+  tables and zero write queries. No Worker deployment, remote isolation smoke,
+  staging migration or seed, production mutation, restore, merge or protected
+  variable change was performed. Time Travel restoration remains separately
+  authorized and destructive; availability of a bookmark is not a restore drill.
+
 ## PR #7 — integrate current main
 
 - Integrated main commit `e3ceb3329f82c281b66a141050aa2ad6ff6d016c` into the
