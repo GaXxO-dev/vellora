@@ -31,7 +31,17 @@ function fakeFetch() {
         { status: "ok" },
         { headers: { ...common, "cache-control": "private, no-store" } },
       );
-    if (url.pathname.startsWith("/session-smoke/") || url.pathname === "/api/session-smoke")
+    if (url.pathname === "/api/readiness")
+      return Response.json(
+        { status: "ready" },
+        { headers: { ...common, "cache-control": "private, no-store" } },
+      );
+    if (
+      url.pathname.startsWith("/session-smoke/") ||
+      url.pathname === "/api/session-smoke" ||
+      url.pathname === "/api/db-smoke" ||
+      url.pathname === "/db-smoke"
+    )
       return new Response(null, { status: 404 });
     return new Response("not found", {
       status: 404,
@@ -52,6 +62,46 @@ it("checks Access and authenticated responses without following redirects", asyn
     expect(options?.redirect).toBe("manual");
   }
 });
+
+it("rejects unavailable or malformed database readiness", async () => {
+  for (const response of [
+    () => new Response(null, { status: 503 }),
+    () =>
+      Response.json(
+        { status: "unavailable" },
+        {
+          headers: {
+            "x-robots-tag": "noindex",
+            "x-content-type-options": "nosniff",
+            "cache-control": "private, no-store",
+          },
+        },
+      ),
+  ]) {
+    const normal = fakeFetch();
+    const request = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      if (init?.headers && url.pathname === "/api/readiness") return response();
+      return normal(input, init);
+    }) as unknown as typeof fetch;
+    await expect(smokeAccess(origin, accessHost, "id", "secret", request)).rejects.toThrow();
+  }
+});
+
+it.each([true, false])(
+  "rejects an exposed Astro D1 test route (authenticated: %s)",
+  async (authenticated) => {
+    const normal = fakeFetch();
+    const request = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      if (url.pathname === "/db-smoke" && Boolean(init?.headers) === authenticated) {
+        return new Response("unexpected", { status: 200 });
+      }
+      return normal(input, init);
+    }) as unknown as typeof fetch;
+    await expect(smokeAccess(origin, accessHost, "id", "secret", request)).rejects.toThrow();
+  },
+);
 
 it("rejects unapproved hosts and a denial redirect to another host", async () => {
   const request = fakeFetch();

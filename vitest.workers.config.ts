@@ -1,8 +1,13 @@
-import { cloudflareTest } from "@cloudflare/vitest-plugin";
+import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  plugins: [cloudflareTest({ wrangler: { configPath: "./wrangler.jsonc" } })],
+  plugins: [
+    cloudflareTest({
+      wrangler: { configPath: "./wrangler.jsonc", environment: "test" },
+      miniflare: { bindings: { TEST_MIGRATIONS: await readD1Migrations("drizzle") } },
+    }),
+  ],
   test: {
     include: ["tests/workers/**/*.test.ts"],
   },

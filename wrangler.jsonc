@@ -4,6 +4,14 @@
   "account_id": "172313ac8b361802ca128d312f4fddb6",
   "compatibility_date": "2026-11-01",
   "kv_namespaces": [{ "binding": "SESSION", "id": "c1352247810943b4ab09d835f254dd9b" }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vellora-production-db",
+      "database_id": "1dfc195f-f165-4515-aef5-da69a2464995",
+      "migrations_dir": "drizzle",
+    },
+  ],
   "observability": {
     "enabled": true,
     "redact_query_string": true,
@@ -23,6 +31,14 @@
   },
   "previews": {
     "kv_namespaces": [{ "binding": "SESSION", "id": "0ac91137993547ab9bc0fb39b577ce13" }],
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "vellora-preview-db",
+        "database_id": "ac12de0b-52f2-4715-bc48-0a58a2094d4b",
+        "migrations_dir": "drizzle",
+      },
+    ],
     "observability": {
       "enabled": true,
       "redact_query_string": true,
@@ -45,6 +61,14 @@
     "local": {
       "name": "vellora-local",
       "kv_namespaces": [{ "binding": "SESSION", "id": "0ac91137993547ab9bc0fb39b577ce13" }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "vellora-local",
+          "database_id": "00000000-0000-4000-8000-000000000001",
+          "migrations_dir": "drizzle",
+        },
+      ],
       "vars": {
         "APP_ENV": "local",
         "APP_MODE": "demo",
@@ -55,6 +79,14 @@
     "test": {
       "name": "vellora-test",
       "kv_namespaces": [{ "binding": "SESSION", "id": "0ac91137993547ab9bc0fb39b577ce13" }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "vellora-test",
+          "database_id": "00000000-0000-4000-8000-000000000002",
+          "migrations_dir": "drizzle",
+        },
+      ],
       "vars": {
         "APP_ENV": "test",
         "APP_MODE": "demo",
@@ -65,6 +97,14 @@
     "staging": {
       "name": "vellora-staging",
       "kv_namespaces": [{ "binding": "SESSION", "id": "8ce7351712fa4e81a5280d3a0f5f5cc6" }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "vellora-staging-db",
+          "database_id": "4ef78b07-91b6-4b66-8ed3-1e08633c6aec",
+          "migrations_dir": "drizzle",
+        },
+      ],
       "observability": {
         "enabled": true,
         "redact_query_string": true,

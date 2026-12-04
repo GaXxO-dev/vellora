@@ -4,6 +4,8 @@ import { getCookie, setCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { reportDiagnostic } from "../diagnostics";
+import { readTemplateFingerprint } from "../db/smoke";
+import { databaseReady } from "../db/readiness";
 import {
   issueSmokeToken,
   smokeCookie,
@@ -14,6 +16,7 @@ import {
 } from "../session-smoke";
 
 type ApiEnv = {
+  Bindings: Cloudflare.Env;
   Variables: {
     requestId: string;
   };
@@ -47,6 +50,16 @@ export const api = new Hono<ApiEnv>()
     c.header("X-Request-Id", c.get("requestId"));
   })
   .get("/api/health", (c) => c.json({ status: "ok" }, 200))
+  .get("/api/readiness", async (c) => {
+    if (c.env.APP_ENV === "production") return c.notFound();
+    const ready = await databaseReady(c.env.DB);
+    return ready ? c.json({ status: "ready" }, 200) : c.json({ status: "unavailable" }, 503);
+  })
+  .get("/api/db-smoke", async (c) => {
+    if (!smokeEnabled(c.env)) return c.notFound();
+    if (!c.env.DB) return c.json({ error: "Missing test database" }, 500);
+    return c.json(await readTemplateFingerprint(c.env.DB), 200);
+  })
   .post("/api/session-smoke", (c) => {
     if (!smokeEnabled(c.env)) return c.notFound();
     const options = smokeCookieOptions(new URL(c.req.url), c.env);

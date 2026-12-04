@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "vellora-preview-migrations",
+  "account_id": "172313ac8b361802ca128d312f4fddb6",
+  "compatibility_date": "2026-11-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vellora-preview-db",
+      "database_id": "ac12de0b-52f2-4715-bc48-0a58a2094d4b",
+      "migrations_dir": "drizzle",
+    },
+  ],
+}

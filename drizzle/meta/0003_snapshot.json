@@ -1,0 +1,1627 @@
+{
+  "id": "32e8a56f-b9f8-4c4d-bd87-c17fadb53383",
+  "prevId": "50918868-da73-48c4-a491-b241c98dccb9",
+  "version": "6",
+  "dialect": "sqlite",
+  "tables": {
+    "attribute_values": {
+      "name": "attribute_values",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "attribute_id": {
+          "name": "attribute_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "attribute_values_workspace_attribute_id_uq": {
+          "name": "attribute_values_workspace_attribute_id_uq",
+          "columns": [
+            "workspace_id",
+            "attribute_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "attribute_values_workspace_attribute_value_uq": {
+          "name": "attribute_values_workspace_attribute_value_uq",
+          "columns": [
+            "workspace_id",
+            "attribute_id",
+            "value"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "attribute_values_workspace_id_workspaces_id_fk": {
+          "name": "attribute_values_workspace_id_workspaces_id_fk",
+          "tableFrom": "attribute_values",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "tableTo": "workspaces",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "attribute_values_workspace_id_attribute_id_attributes_workspace_id_id_fk": {
+          "name": "attribute_values_workspace_id_attribute_id_attributes_workspace_id_id_fk",
+          "tableFrom": "attribute_values",
+          "columnsFrom": [
+            "workspace_id",
+            "attribute_id"
+          ],
+          "tableTo": "attributes",
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "created_at_integer": {
+          "name": "created_at_integer",
+          "value": "typeof(\"attribute_values\".\"created_at\") = 'integer' and \"attribute_values\".\"created_at\" >= 0"
+        },
+        "updated_at_integer": {
+          "name": "updated_at_integer",
+          "value": "typeof(\"attribute_values\".\"updated_at\") = 'integer' and \"attribute_values\".\"updated_at\" >= 0"
+        }
+      }
+    },
+    "attributes": {
+      "name": "attributes",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "attributes_workspace_id_id_uq": {
+          "name": "attributes_workspace_id_id_uq",
+          "columns": [
+            "workspace_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "attributes_workspace_code_uq": {
+          "name": "attributes_workspace_code_uq",
+          "columns": [
+            "workspace_id",
+            "code"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "attributes_workspace_id_workspaces_id_fk": {
+          "name": "attributes_workspace_id_workspaces_id_fk",
+          "tableFrom": "attributes",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "tableTo": "workspaces",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "created_at_integer": {
+          "name": "created_at_integer",
+          "value": "typeof(\"attributes\".\"created_at\") = 'integer' and \"attributes\".\"created_at\" >= 0"
+        },
+        "updated_at_integer": {
+          "name": "updated_at_integer",
+          "value": "typeof(\"attributes\".\"updated_at\") = 'integer' and \"attributes\".\"updated_at\" >= 0"
+        }
+      }
+    },
+    "catalog_templates": {
+      "name": "catalog_templates",
+      "columns": {
+        "version": {
+          "name": "version",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "payload_schema_version": {
+          "name": "payload_schema_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "content": {
+          "name": "content",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "content_hash": {
+          "name": "content_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "catalog_templates_payload_schema_version_integer": {
+          "name": "catalog_templates_payload_schema_version_integer",
+          "value": "typeof(\"catalog_templates\".\"payload_schema_version\") = 'integer' and \"catalog_templates\".\"payload_schema_version\" >= 1"
+        },
+        "catalog_templates_created_at_integer": {
+          "name": "catalog_templates_created_at_integer",
+          "value": "typeof(\"catalog_templates\".\"created_at\") = 'integer' and \"catalog_templates\".\"created_at\" >= 0"
+        }
+      }
+    },
+    "categories": {
+      "name": "categories",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "categories_workspace_id_id_uq": {
+          "name": "categories_workspace_id_id_uq",
+          "columns": [
+            "workspace_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "categories_workspace_slug_uq": {
+          "name": "categories_workspace_slug_uq",
+          "columns": [
+            "workspace_id",
+            "slug"
+          ],
+          "isUnique": true
+        },
+        "categories_workspace_parent_idx": {
+          "name": "categories_workspace_parent_idx",
+          "columns": [
+            "workspace_id",
+            "parent_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "categories_workspace_id_workspaces_id_fk": {
+          "name": "categories_workspace_id_workspaces_id_fk",
+          "tableFrom": "categories",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "tableTo": "workspaces",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "categories_workspace_id_parent_id_categories_workspace_id_id_fk": {
+          "name": "categories_workspace_id_parent_id_categories_workspace_id_id_fk",
+          "tableFrom": "categories",
+          "columnsFrom": [
+            "workspace_id",
+            "parent_id"
+          ],
+          "tableTo": "categories",
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "categories_not_own_parent": {
+          "name": "categories_not_own_parent",
+          "value": "\"categories\".\"parent_id\" is null or \"categories\".\"parent_id\" != \"categories\".\"id\""
+        },
+        "created_at_integer": {
+          "name": "created_at_integer",
+          "value": "typeof(\"categories\".\"created_at\") = 'integer' and \"categories\".\"created_at\" >= 0"
+        },
+        "updated_at_integer": {
+          "name": "updated_at_integer",
+          "value": "typeof(\"categories\".\"updated_at\") = 'integer' and \"categories\".\"updated_at\" >= 0"
+        }
+      }
+    },
+    "collections": {
+      "name": "collections",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "collections_workspace_id_id_uq": {
+          "name": "collections_workspace_id_id_uq",
+          "columns": [
+            "workspace_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "collections_workspace_slug_uq": {
+          "name": "collections_workspace_slug_uq",
+          "columns": [
+            "workspace_id",
+            "slug"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "collections_workspace_id_workspaces_id_fk": {
+          "name": "collections_workspace_id_workspaces_id_fk",
+          "tableFrom": "collections",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "tableTo": "workspaces",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "created_at_integer": {
+          "name": "created_at_integer",
+          "value": "typeof(\"collections\".\"created_at\") = 'integer' and \"collections\".\"created_at\" >= 0"
+        },
+        "updated_at_integer": {
+          "name": "updated_at_integer",
+          "value": "typeof(\"collections\".\"updated_at\") = 'integer' and \"collections\".\"updated_at\" >= 0"
+        }
+      }
+    },
+    "inventory": {
+      "name": "inventory",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "variant_id": {
+          "name": "variant_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "on_hand": {
+          "name": "on_hand",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "reserved": {
+          "name": "reserved",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "inventory_workspace_variant_uq": {
+          "name": "inventory_workspace_variant_uq",
+          "columns": [
+            "workspace_id",
+            "variant_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "inventory_workspace_id_workspaces_id_fk": {
+          "name": "inventory_workspace_id_workspaces_id_fk",
+          "tableFrom": "inventory",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "tableTo": "workspaces",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "inventory_workspace_id_variant_id_product_variants_workspace_id_id_fk": {
+          "name": "inventory_workspace_id_variant_id_product_variants_workspace_id_id_fk",
+          "tableFrom": "inventory",
+          "columnsFrom": [
+            "workspace_id",
+            "variant_id"
+          ],
+          "tableTo": "product_variants",
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "inventory_on_hand": {
+          "name": "inventory_on_hand",
+          "value": "typeof(\"inventory\".\"on_hand\") = 'integer' and \"inventory\".\"on_hand\" >= 0"
+        },
+        "inventory_reserved": {
+          "name": "inventory_reserved",
+          "value": "typeof(\"inventory\".\"reserved\") = 'integer' and \"inventory\".\"reserved\" >= 0"
+        },
+        "inventory_reserved_lte_on_hand": {
+          "name": "inventory_reserved_lte_on_hand",
+          "value": "\"inventory\".\"reserved\" <= \"inventory\".\"on_hand\""
+        },
+        "created_at_integer": {
+          "name": "created_at_integer",
+          "value": "typeof(\"inventory\".\"created_at\") = 'integer' and \"inventory\".\"created_at\" >= 0"
+        },
+        "updated_at_integer": {
+          "name": "updated_at_integer",
+          "value": "typeof(\"inventory\".\"updated_at\") = 'integer' and \"inventory\".\"updated_at\" >= 0"
+        }
+      }
+    },
+    "product_categories": {
+      "name": "product_categories",
+      "columns": {
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "category_id": {
+          "name": "category_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "product_categories_reverse_idx": {
+          "name": "product_categories_reverse_idx",
+          "columns": [
+            "workspace_id",
+            "category_id",
+            "product_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "product_categories_workspace_id_workspaces_id_fk": {
+          "name": "product_categories_workspace_id_workspaces_id_fk",
+          "tableFrom": "product_categories",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "tableTo": "workspaces",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "product_categories_workspace_id_product_id_products_workspace_id_id_fk": {
+          "name": "product_categories_workspace_id_product_id_products_workspace_id_id_fk",
+          "tableFrom": "product_categories",
+          "columnsFrom": [
+            "workspace_id",
+            "product_id"
+          ],
+          "tableTo": "products",
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "product_categories_workspace_id_category_id_categories_workspace_id_id_fk": {
+          "name": "product_categories_workspace_id_category_id_categories_workspace_id_id_fk",
+          "tableFrom": "product_categories",
+          "columnsFrom": [
+            "workspace_id",
+            "category_id"
+          ],
+          "tableTo": "categories",
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {
+        "product_categories_workspace_id_product_id_category_id_pk": {
+          "columns": [
+            "workspace_id",
+            "product_id",
+            "category_id"
+          ],
+          "name": "product_categories_workspace_id_product_id_category_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "created_at_integer": {
+          "name": "created_at_integer",
+          "value": "typeof(\"product_categories\".\"created_at\") = 'integer' and \"product_categories\".\"created_at\" >= 0"
+        },
+        "updated_at_integer": {
+          "name": "updated_at_integer",
+          "value": "typeof(\"product_categories\".\"updated_at\") = 'integer' and \"product_categories\".\"updated_at\" >= 0"
+        }
+      }
+    },
+    "product_collections": {
+      "name": "product_collections",
+      "columns": {
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "collection_id": {
+          "name": "collection_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "product_collections_reverse_idx": {
+          "name": "product_collections_reverse_idx",
+          "columns": [
+            "workspace_id",
+            "collection_id",
+            "product_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "product_collections_workspace_id_workspaces_id_fk": {
+          "name": "product_collections_workspace_id_workspaces_id_fk",
+          "tableFrom": "product_collections",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "tableTo": "workspaces",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "product_collections_workspace_id_product_id_products_workspace_id_id_fk": {
+          "name": "product_collections_workspace_id_product_id_products_workspace_id_id_fk",
+          "tableFrom": "product_collections",
+          "columnsFrom": [
+            "workspace_id",
+            "product_id"
+          ],
+          "tableTo": "products",
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "product_collections_workspace_id_collection_id_collections_workspace_id_id_fk": {
+          "name": "product_collections_workspace_id_collection_id_collections_workspace_id_id_fk",
+          "tableFrom": "product_collections",
+          "columnsFrom": [
+            "workspace_id",
+            "collection_id"
+          ],
+          "tableTo": "collections",
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {
+        "product_collections_workspace_id_product_id_collection_id_pk": {
+          "columns": [
+            "workspace_id",
+            "product_id",
+            "collection_id"
+          ],
+          "name": "product_collections_workspace_id_product_id_collection_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "created_at_integer": {
+          "name": "created_at_integer",
+          "value": "typeof(\"product_collections\".\"created_at\") = 'integer' and \"product_collections\".\"created_at\" >= 0"
+        },
+        "updated_at_integer": {
+          "name": "updated_at_integer",
+          "value": "typeof(\"product_collections\".\"updated_at\") = 'integer' and \"product_collections\".\"updated_at\" >= 0"
+        }
+      }
+    },
+    "product_images": {
+      "name": "product_images",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "variant_id": {
+          "name": "variant_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "object_key": {
+          "name": "object_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "alt": {
+          "name": "alt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "width": {
+          "name": "width",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "height": {
+          "name": "height",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "product_images_workspace_object_key_uq": {
+          "name": "product_images_workspace_object_key_uq",
+          "columns": [
+            "workspace_id",
+            "object_key"
+          ],
+          "isUnique": true
+        },
+        "product_images_workspace_product_sort_idx": {
+          "name": "product_images_workspace_product_sort_idx",
+          "columns": [
+            "workspace_id",
+            "product_id",
+            "sort_order",
+            "id"
+          ],
+          "isUnique": false
+        },
+        "product_images_workspace_product_variant_idx": {
+          "name": "product_images_workspace_product_variant_idx",
+          "columns": [
+            "workspace_id",
+            "product_id",
+            "variant_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "product_images_workspace_id_workspaces_id_fk": {
+          "name": "product_images_workspace_id_workspaces_id_fk",
+          "tableFrom": "product_images",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "tableTo": "workspaces",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "product_images_workspace_id_product_id_products_workspace_id_id_fk": {
+          "name": "product_images_workspace_id_product_id_products_workspace_id_id_fk",
+          "tableFrom": "product_images",
+          "columnsFrom": [
+            "workspace_id",
+            "product_id"
+          ],
+          "tableTo": "products",
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "product_images_workspace_id_product_id_variant_id_product_variants_workspace_id_product_id_id_fk": {
+          "name": "product_images_workspace_id_product_id_variant_id_product_variants_workspace_id_product_id_id_fk",
+          "tableFrom": "product_images",
+          "columnsFrom": [
+            "workspace_id",
+            "product_id",
+            "variant_id"
+          ],
+          "tableTo": "product_variants",
+          "columnsTo": [
+            "workspace_id",
+            "product_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "product_images_sort_order": {
+          "name": "product_images_sort_order",
+          "value": "typeof(\"product_images\".\"sort_order\") = 'integer' and \"product_images\".\"sort_order\" >= 0"
+        },
+        "product_images_width": {
+          "name": "product_images_width",
+          "value": "\"product_images\".\"width\" is null or (typeof(\"product_images\".\"width\") = 'integer' and \"product_images\".\"width\" >= 1)"
+        },
+        "product_images_height": {
+          "name": "product_images_height",
+          "value": "\"product_images\".\"height\" is null or (typeof(\"product_images\".\"height\") = 'integer' and \"product_images\".\"height\" >= 1)"
+        },
+        "created_at_integer": {
+          "name": "created_at_integer",
+          "value": "typeof(\"product_images\".\"created_at\") = 'integer' and \"product_images\".\"created_at\" >= 0"
+        },
+        "updated_at_integer": {
+          "name": "updated_at_integer",
+          "value": "typeof(\"product_images\".\"updated_at\") = 'integer' and \"product_images\".\"updated_at\" >= 0"
+        }
+      }
+    },
+    "product_variants": {
+      "name": "product_variants",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sku": {
+          "name": "sku",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "price_cents": {
+          "name": "price_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'EUR'"
+        },
+        "weight_g": {
+          "name": "weight_g",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "width_mm": {
+          "name": "width_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "height_mm": {
+          "name": "height_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "depth_mm": {
+          "name": "depth_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "active": {
+          "name": "active",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "variants_workspace_id_id_uq": {
+          "name": "variants_workspace_id_id_uq",
+          "columns": [
+            "workspace_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "variants_workspace_product_id_id_uq": {
+          "name": "variants_workspace_product_id_id_uq",
+          "columns": [
+            "workspace_id",
+            "product_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "variants_workspace_sku_uq": {
+          "name": "variants_workspace_sku_uq",
+          "columns": [
+            "workspace_id",
+            "sku"
+          ],
+          "isUnique": true
+        },
+        "variants_workspace_product_active_idx": {
+          "name": "variants_workspace_product_active_idx",
+          "columns": [
+            "workspace_id",
+            "product_id",
+            "active"
+          ],
+          "isUnique": false
+        },
+        "variants_workspace_price_idx": {
+          "name": "variants_workspace_price_idx",
+          "columns": [
+            "workspace_id",
+            "price_cents",
+            "id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "product_variants_workspace_id_workspaces_id_fk": {
+          "name": "product_variants_workspace_id_workspaces_id_fk",
+          "tableFrom": "product_variants",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "tableTo": "workspaces",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "product_variants_workspace_id_product_id_products_workspace_id_id_fk": {
+          "name": "product_variants_workspace_id_product_id_products_workspace_id_id_fk",
+          "tableFrom": "product_variants",
+          "columnsFrom": [
+            "workspace_id",
+            "product_id"
+          ],
+          "tableTo": "products",
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "variants_price_cents": {
+          "name": "variants_price_cents",
+          "value": "typeof(\"product_variants\".\"price_cents\") = 'integer' and \"product_variants\".\"price_cents\" >= 0"
+        },
+        "variants_currency": {
+          "name": "variants_currency",
+          "value": "\"product_variants\".\"currency\" = 'EUR'"
+        },
+        "variants_weight_g": {
+          "name": "variants_weight_g",
+          "value": "\"product_variants\".\"weight_g\" is null or (typeof(\"product_variants\".\"weight_g\") = 'integer' and \"product_variants\".\"weight_g\" >= 1)"
+        },
+        "variants_width_mm": {
+          "name": "variants_width_mm",
+          "value": "\"product_variants\".\"width_mm\" is null or (typeof(\"product_variants\".\"width_mm\") = 'integer' and \"product_variants\".\"width_mm\" >= 1)"
+        },
+        "variants_height_mm": {
+          "name": "variants_height_mm",
+          "value": "\"product_variants\".\"height_mm\" is null or (typeof(\"product_variants\".\"height_mm\") = 'integer' and \"product_variants\".\"height_mm\" >= 1)"
+        },
+        "variants_depth_mm": {
+          "name": "variants_depth_mm",
+          "value": "\"product_variants\".\"depth_mm\" is null or (typeof(\"product_variants\".\"depth_mm\") = 'integer' and \"product_variants\".\"depth_mm\" >= 1)"
+        },
+        "variants_active": {
+          "name": "variants_active",
+          "value": "typeof(\"product_variants\".\"active\") = 'integer' and \"product_variants\".\"active\" in (0, 1)"
+        },
+        "created_at_integer": {
+          "name": "created_at_integer",
+          "value": "typeof(\"product_variants\".\"created_at\") = 'integer' and \"product_variants\".\"created_at\" >= 0"
+        },
+        "updated_at_integer": {
+          "name": "updated_at_integer",
+          "value": "typeof(\"product_variants\".\"updated_at\") = 'integer' and \"product_variants\".\"updated_at\" >= 0"
+        }
+      }
+    },
+    "products": {
+      "name": "products",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'draft'"
+        },
+        "room": {
+          "name": "room",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "style": {
+          "name": "style",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dimensions_summary": {
+          "name": "dimensions_summary",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "products_workspace_id_id_uq": {
+          "name": "products_workspace_id_id_uq",
+          "columns": [
+            "workspace_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "products_workspace_slug_uq": {
+          "name": "products_workspace_slug_uq",
+          "columns": [
+            "workspace_id",
+            "slug"
+          ],
+          "isUnique": true
+        },
+        "products_workspace_status_slug_idx": {
+          "name": "products_workspace_status_slug_idx",
+          "columns": [
+            "workspace_id",
+            "status",
+            "slug"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "products_workspace_id_workspaces_id_fk": {
+          "name": "products_workspace_id_workspaces_id_fk",
+          "tableFrom": "products",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "tableTo": "workspaces",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "products_status": {
+          "name": "products_status",
+          "value": "\"products\".\"status\" in ('draft', 'published', 'archived')"
+        },
+        "created_at_integer": {
+          "name": "created_at_integer",
+          "value": "typeof(\"products\".\"created_at\") = 'integer' and \"products\".\"created_at\" >= 0"
+        },
+        "updated_at_integer": {
+          "name": "updated_at_integer",
+          "value": "typeof(\"products\".\"updated_at\") = 'integer' and \"products\".\"updated_at\" >= 0"
+        }
+      }
+    },
+    "variant_attributes": {
+      "name": "variant_attributes",
+      "columns": {
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "variant_id": {
+          "name": "variant_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "attribute_id": {
+          "name": "attribute_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "value_id": {
+          "name": "value_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "variant_attributes_value_idx": {
+          "name": "variant_attributes_value_idx",
+          "columns": [
+            "workspace_id",
+            "attribute_id",
+            "value_id",
+            "variant_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "variant_attributes_workspace_id_workspaces_id_fk": {
+          "name": "variant_attributes_workspace_id_workspaces_id_fk",
+          "tableFrom": "variant_attributes",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "tableTo": "workspaces",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "variant_attributes_workspace_id_variant_id_product_variants_workspace_id_id_fk": {
+          "name": "variant_attributes_workspace_id_variant_id_product_variants_workspace_id_id_fk",
+          "tableFrom": "variant_attributes",
+          "columnsFrom": [
+            "workspace_id",
+            "variant_id"
+          ],
+          "tableTo": "product_variants",
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "variant_attributes_workspace_id_attribute_id_value_id_attribute_values_workspace_id_attribute_id_id_fk": {
+          "name": "variant_attributes_workspace_id_attribute_id_value_id_attribute_values_workspace_id_attribute_id_id_fk",
+          "tableFrom": "variant_attributes",
+          "columnsFrom": [
+            "workspace_id",
+            "attribute_id",
+            "value_id"
+          ],
+          "tableTo": "attribute_values",
+          "columnsTo": [
+            "workspace_id",
+            "attribute_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {
+        "variant_attributes_workspace_id_variant_id_attribute_id_pk": {
+          "columns": [
+            "workspace_id",
+            "variant_id",
+            "attribute_id"
+          ],
+          "name": "variant_attributes_workspace_id_variant_id_attribute_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "created_at_integer": {
+          "name": "created_at_integer",
+          "value": "typeof(\"variant_attributes\".\"created_at\") = 'integer' and \"variant_attributes\".\"created_at\" >= 0"
+        },
+        "updated_at_integer": {
+          "name": "updated_at_integer",
+          "value": "typeof(\"variant_attributes\".\"updated_at\") = 'integer' and \"variant_attributes\".\"updated_at\" >= 0"
+        }
+      }
+    },
+    "workspaces": {
+      "name": "workspaces",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "seed_version": {
+          "name": "seed_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'provisioning'"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_active_at": {
+          "name": "last_active_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "workspaces_status_expires_idx": {
+          "name": "workspaces_status_expires_idx",
+          "columns": [
+            "status",
+            "expires_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "workspaces_seed_version_catalog_templates_version_fk": {
+          "name": "workspaces_seed_version_catalog_templates_version_fk",
+          "tableFrom": "workspaces",
+          "columnsFrom": [
+            "seed_version"
+          ],
+          "tableTo": "catalog_templates",
+          "columnsTo": [
+            "version"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "workspaces_status": {
+          "name": "workspaces_status",
+          "value": "\"workspaces\".\"status\" in ('active', 'provisioning', 'expired', 'deleting')"
+        },
+        "workspaces_expires_at_integer": {
+          "name": "workspaces_expires_at_integer",
+          "value": "typeof(\"workspaces\".\"expires_at\") = 'integer' and \"workspaces\".\"expires_at\" >= 0"
+        },
+        "workspaces_last_active_at_integer": {
+          "name": "workspaces_last_active_at_integer",
+          "value": "typeof(\"workspaces\".\"last_active_at\") = 'integer' and \"workspaces\".\"last_active_at\" >= 0"
+        },
+        "created_at_integer": {
+          "name": "created_at_integer",
+          "value": "typeof(\"workspaces\".\"created_at\") = 'integer' and \"workspaces\".\"created_at\" >= 0"
+        },
+        "updated_at_integer": {
+          "name": "updated_at_integer",
+          "value": "typeof(\"workspaces\".\"updated_at\") = 'integer' and \"workspaces\".\"updated_at\" >= 0"
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}

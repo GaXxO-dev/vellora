@@ -3,6 +3,7 @@ import { parseConfigFileTextToJson } from "typescript";
 import { describe, expect, it } from "vitest";
 import {
   validateDeploymentArtifacts,
+  validatePreviewMigrationConfig,
   validateStagingDeploymentArtifact,
 } from "../../src/server/deployment-validation";
 
@@ -61,6 +62,9 @@ describe("staging-only configuration guard", () => {
     sessionId: "b".repeat(32),
     previewSessionId: "c".repeat(32),
     productionSessionId: "d".repeat(32),
+    productionD1Id: "11111111-1111-4111-8111-111111111111",
+    previewD1Id: "22222222-2222-4222-8222-222222222222",
+    stagingD1Id: "33333333-3333-4333-8333-333333333333",
   };
   const fixture = () => ({
     account_id: approved.accountId,
@@ -71,9 +75,25 @@ describe("staging-only configuration guard", () => {
     no_bundle: true,
     assets: { binding: "ASSETS", directory: "../client" },
     kv_namespaces: [{ binding: "SESSION", id: approved.sessionId }],
+    d1_databases: [
+      {
+        binding: "DB",
+        database_name: "vellora-staging-db",
+        database_id: approved.stagingD1Id,
+        migrations_dir: "../../drizzle",
+      },
+    ],
     vars: { APP_ENV: "staging", APP_MODE: "demo", PAYMENTS_MODE: "sandbox", EMAIL_MODE: "demo" },
     previews: {
       kv_namespaces: [{ binding: "SESSION", id: approved.previewSessionId }],
+      d1_databases: [
+        {
+          binding: "DB",
+          database_name: "vellora-preview-db",
+          database_id: approved.previewD1Id,
+          migrations_dir: "drizzle",
+        },
+      ],
       vars: { APP_ENV: "preview", APP_MODE: "demo", PAYMENTS_MODE: "fake", EMAIL_MODE: "demo" },
     },
   });
@@ -115,6 +135,95 @@ describe("staging-only configuration guard", () => {
     }
   });
 
+  it("fails closed for invalid D1 bindings", () => {
+    for (const databases of [
+      [{ binding: "DB", database_id: "00000000-0000-4000-8000-000000000001" }],
+      [{ binding: "DB" }, { binding: "DB" }],
+      [{ binding: "UNEXPECTED" }],
+    ]) {
+      expect(() =>
+        validateStagingDeploymentArtifact({ ...fixture(), d1_databases: databases }, approved),
+      ).toThrow();
+      expect(() =>
+        validateStagingDeploymentArtifact(
+          { ...fixture(), previews: { ...fixture().previews, d1_databases: databases } },
+          approved,
+        ),
+      ).toThrow();
+    }
+  });
+
+  it("rejects crossed, missing and locally emulated D1 targets", () => {
+    for (const change of [
+      { previewD1Id: approved.stagingD1Id },
+      { stagingD1Id: "" },
+      { stagingD1Id: approved.productionD1Id },
+      { productionD1Id: "00000000-0000-4000-8000-000000000001" },
+    ]) {
+      expect(() =>
+        validateStagingDeploymentArtifact(fixture(), { ...approved, ...change }),
+      ).toThrow();
+    }
+    expect(() =>
+      validateStagingDeploymentArtifact({ ...fixture(), d1_databases: [] }, approved),
+    ).toThrow();
+    expect(() =>
+      validateStagingDeploymentArtifact(
+        {
+          ...fixture(),
+          d1_databases: [{ ...fixture().d1_databases[0], remote: true }],
+        },
+        approved,
+      ),
+    ).toThrow();
+  });
+
+  it("requires the migration configuration to target the approved Preview database", () => {
+    const config = {
+      name: "vellora-preview-migrations",
+      account_id: "172313ac8b361802ca128d312f4fddb6",
+      compatibility_date: "2026-11-01",
+      d1_databases: fixture().previews.d1_databases,
+    };
+    expect(() => validatePreviewMigrationConfig(config, approved.previewD1Id)).not.toThrow();
+    expect(() => validatePreviewMigrationConfig(config, approved.stagingD1Id)).toThrow();
+    expect(() =>
+      validatePreviewMigrationConfig({ ...config, unsafe: true }, approved.previewD1Id),
+    ).toThrow();
+  });
+
+  it("uses the same strict allowlist for production as staging", () => {
+    const stage = fixture();
+    const production = {
+      ...stage,
+      name: "vellora",
+      targetEnvironment: undefined,
+      vars: { ...stage.vars, APP_ENV: "production" },
+      kv_namespaces: [{ binding: "SESSION", id: approved.productionSessionId }],
+      d1_databases: [
+        {
+          binding: "DB",
+          database_name: "vellora-production-db",
+          database_id: approved.productionD1Id,
+          migrations_dir: "../../drizzle",
+        },
+      ],
+    };
+    expect(() =>
+      validateStagingDeploymentArtifact(production, approved, "production"),
+    ).not.toThrow();
+    for (const extra of [
+      { worker_loaders: [{ binding: "UNEXPECTED" }] },
+      { analytics_engine_datasets: [{ binding: "UNEXPECTED" }] },
+      { vpc_services: [{ binding: "UNEXPECTED" }] },
+      { unexpected: true },
+    ]) {
+      expect(() =>
+        validateStagingDeploymentArtifact({ ...production, ...extra }, approved, "production"),
+      ).toThrow();
+    }
+  });
+
   it("rejects unsafe paths, names, modes and unapproved namespaces", () => {
     for (const changes of [
       { name: "vellora" },
@@ -149,9 +258,12 @@ describe("strict predeployment validation of generated artifacts", () => {
     productionSessionId: "a".repeat(32),
     previewSessionId: "b".repeat(32),
     stagingSessionId: "c".repeat(32),
+    productionD1Id: "11111111-1111-4111-8111-111111111111",
+    previewD1Id: "22222222-2222-4222-8222-222222222222",
+    stagingD1Id: "33333333-3333-4333-8333-333333333333",
   };
   const fixture = () => {
-    const target = (environment: string, id: string) => ({
+    const target = (environment: "production" | "preview" | "staging", id: string) => ({
       vars: {
         APP_ENV: environment,
         APP_MODE: "demo",
@@ -159,6 +271,19 @@ describe("strict predeployment validation of generated artifacts", () => {
         EMAIL_MODE: "demo",
       },
       kv_namespaces: [{ binding: "SESSION", id }],
+      d1_databases: [
+        {
+          binding: "DB",
+          database_name: `vellora-${environment}-db`,
+          database_id:
+            environment === "production"
+              ? targets.productionD1Id
+              : environment === "preview"
+                ? targets.previewD1Id
+                : targets.stagingD1Id,
+          migrations_dir: "drizzle",
+        },
+      ],
     });
     return {
       production: {
@@ -193,7 +318,7 @@ describe("strict predeployment validation of generated artifacts", () => {
         { ...staging, d1_databases: [{ binding: "DB" }] },
         targets,
       ),
-    ).toThrow(/unsupported/);
+    ).toThrow(/D1/);
     expect(() =>
       validateDeploymentArtifacts(production, { ...staging, routes: ["example.com/*"] }, targets),
     ).toThrow(/unsupported/);

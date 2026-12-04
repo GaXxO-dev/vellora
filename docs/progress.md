@@ -1,5 +1,212 @@
 # Progress
 
+## D05 — local preparation and PR verification
+
+- Staging validation now checks explicit D1 targets against protected account
+  and resource IDs and requires independently configured migration digest,
+  readiness account and readiness database ID in deploy mode. The Preview
+  migration configuration must match the approved Preview ID. The build mode
+  requires no protected variables. A local staging build and synthetic deploy
+  manifest passed validation; this does not verify protected GitHub values or
+  remote migration state.
+- Added a sanitized read-only readiness endpoint and extended the Access smoke,
+  including denial/404 checks for the D1 test route. The endpoint verifies table
+  names and the hash of the actual bounded template content; it is not a full
+  schema audit or evidence of remote isolation.
+- Security review found that the legacy manual cross-environment validator did
+  not enforce a complete generated-config allowlist. The manual command now
+  also applies the strict validator to both staging and production; a final
+  read-only security review found no concrete blockers. Migration readiness values are independently
+  bound to account and database; owners must invalidate them after restore or
+  destination changes. See `d1-operations.md`.
+- Verification: `bun run check` passed 99 unit and 22 Workers tests, plus
+  six commit checks. `bun run test:e2e` passed 16 tests; the staging build,
+  local build-mode validation and a synthetic deploy-mode validation passed.
+  No remote migration, seed, deployment, commit, push or PR was performed.
+- Follow-up security review prompted production denial for `/api/readiness`,
+  SQL-side payload size bounds and payload-version validation, plus Access smoke
+  coverage of both Astro and API D1 test routes. `bun run check` then passed
+  103 unit and 22 Workers tests and six commit checks. The readiness probe requires external
+  Access protection in non-production and is not complete schema verification.
+- Final local verification on 2026-12-04: clean isolated frozen Bun install,
+  `bun run check` (103 unit, 22 Workers and six commit checks), production and
+  staging builds, `bun run test:e2e` (16 tests), actionlint 1.7.7 and
+  `git diff --check` passed. A fresh isolated local D1 applied migrations
+  twice and the exported seed SQL twice; the recorded template size and hash
+  matched. Synthetic staging and manual deployment manifests passed; missing,
+  wrong and crossed readiness values were rejected. These checks do not prove
+  remote migration, readiness, runtime isolation or deployment.
+
+## D05 — owner-provisioned resources and local bindings
+
+- The owner created `vellora-preview-db`, `vellora-staging-db` and
+  `vellora-production-db`. Read-only account-scoped `wrangler d1 list` and
+  individual `d1 info` checks confirmed their names and distinct IDs, zero
+  reported tables and zero write queries. The production database remains
+  unseeded and unmigrated. No remote migration, seed or deployment was performed.
+- `wrangler.jsonc` now configures explicit `DB` bindings for production,
+  Preview and staging; `wrangler.preview-migrations.jsonc` matches the Preview
+  ID. Local/test retain their distinct emulated IDs and remote bindings remain
+  disabled. Types were regenerated with `bun run cf:types`.
+- The generated staging build contains the expected staging and Preview D1
+  IDs. `bun run check` passed (96 unit and 21 Workers tests, six commit
+  checks); staging build and `bun run test:e2e` passed (16 tests).
+  Production and test generated bindings were checked by E2E.
+- At this point in the history existing deployment validators still rejected D1.
+  Subsequent local guard work is recorded above. The previous section describes
+  the pre-provisioning inventory, not the current resource state.
+
+## D05 — partial local readiness and read-only preflight
+
+- The authenticated Wrangler account matches the configured account. A read-only
+  D1 inventory listed seven existing databases, none of the three intended
+  Vellora D1 names. The current account plan and effective quota were not
+  confirmed. No databases were created, reused, migrated or seeded remotely.
+- A read-only status check found staging version
+  `0b32c4df-5ff0-46a8-b163-224e8a10c390` serving 100% of traffic, newer than
+  the previously recorded version. Its version metadata lists SESSION but no
+  D1 binding. The production Worker has no deployments. No deployment was
+  performed during this work.
+- Added a standalone SHA-256 migration history digest and comparison helper.
+  The versioned digest encodes sorted SQL filenames and exact file bytes with
+  length prefixes; `bun run scripts/migration-digest.ts` currently prints
+  `c440e00e562a44b40f5d244fc7a2b9e1b73da2d93d19333ef842cd14f5c5833b`.
+  This identifies local files, not the state of a remote database. It is not
+  yet connected to the deployment gate. Security review identified that
+  enabling it unconditionally would block the existing D1-free staging path;
+  D1 target validation and protected evidence must be implemented together
+  before schema-dependent deployment is permitted.
+- Verification in this work: clean isolated `bun install --frozen-lockfile`;
+  fresh isolated local migrations 0000–0005 and repeated migration; isolated
+  test seed twice; `bun run cf:types:check`; `bun run check` (96 unit tests,
+  21 Workers tests and six commit checks); a separate `bun run test:workers`
+  (21 tests); production and staging builds; `bun run test:e2e` (16 tests);
+  and `git diff --check` passed. `actionlint` was not available.
+- D05 remains incomplete: remote provisioning and independent ID verification,
+  D1 binding and target validation, the protected migration gate, production-safe
+  readiness smoke, remote migration/seed procedures and isolation verification
+  are pending. No commit, push or PR was made.
+
+## Phase 1 — local implementation in progress
+
+- Migration `0005_protect_catalog_integrity.sql` was generated as a new custom
+  migration and applied locally; 0000–0005 must not be edited after application.
+  Workerd reproduced a legacy invalid key, a NUL-containing key, a BLOB key and
+  a multi-row category cycle. The migration rejects incompatible existing keys
+  and cycles without rewriting rows, and adds guards for non-text/NUL keys and
+  insert-created cycles. Isolated workerd upgrade checks cover each key column
+  with NUL and BLOB values, the legacy cycle, rollback, repair and retry.
+  Post-upgrade tests cover insert/update key rejection and atomic two- and
+  three-node cycle rejection, including a valid forward-reference tree.
+- Critical review identified the BLOB bypass in the initial candidate; it was
+  corrected **before** 0005 was applied. A second review identified masked
+  upgrade fixtures; they were separated, including independent malformed syntax
+  fixtures for each table, before the final test run. The first
+  reproduction test failed because its collection fixture omitted a required
+  description; correcting the fixture made the workerd reproduction pass.
+- `bun run db:migrate:local`, `bun run db:seed:local` and their sequential
+  repetition passed; the second migration had nothing to apply and the seed
+  retained the recorded hash. `bun run check` passed 93 unit and 21 Workers
+  tests plus six commit checks; `bun run build` and `bun run test:e2e` passed
+  (16 tests, fresh D1 applying all six migrations). An independent local
+  Wrangler fixture applied 0000–0004, inserted a NUL-containing product key,
+  and confirmed that 0005 failed its CHECK without altering the row, recording
+  the migration or leaving guard objects. After repair, application and
+  repetition passed. The fixture used `/tmp/opencode/vellora-wrangler-upgrade-3nu337r1`.
+  A large/deep hierarchy scan benchmark has not been run; this is an operational
+  limitation, not evidence of remote migration readiness. The final read-only
+  review found no additional concrete SQL blocker. D01–D04 are complete for
+  their local foundation scope; D05 remote remains separately gated.
+- `git diff --check` passed. The previously available
+  `/tmp/opencode/bin/actionlint` was absent after the machine restart, so
+  actionlint was not rerun in this follow-up. The already modified staging
+  workflow was not changed further; the earlier successful actionlint run is
+  recorded below.
+
+- Follow-up local verification: in a disposable copy with its own `.wrangler`
+  state, the unchanged local migration and seed scripts were run sequentially.
+  A temporary read-only Astro route in that copy observed the exact seeded
+  `catalog-v1` hash through `env.DB` on `bun run dev`, both before and after a
+  restart. This proves the configured local persistence path in that copy, not
+  access to the developer's existing database or an unmodified public route.
+  The first copied-server launch exited because the copy included an `.astro`
+  lock naming an already running server; `--ignore-lock` allowed the isolated
+  server to start without stopping the other process. This does not establish
+  the cause of the earlier unrecorded attempt. The temporary server was stopped;
+  its copy remains under `/tmp/opencode/vellora-dev-proof-1796306742`.
+- The previous critical review identified prospective gaps requiring workerd
+  reproduction and a **new** migration: multi-row category inserts may form
+  cycles; SQL key guards may allow embedded NULs; migration 0003 does not check
+  pre-existing invalid keys. These are addressed by the subsequent 0005 work
+  and tests above.
+  Template validation now applies the
+  normalized 32-bit stock and dimension limits. Added seed preservation,
+  invalid seed, missing repository context and legacy integer upgrade coverage.
+  These context checks are not authorization.
+- Verification in this follow-up: local migration and seed each ran twice
+  sequentially; `bun run check` passed 93 unit and 17 Workers tests plus six
+  commit checks; `bun run build`, `bun run test:e2e` (16 tests),
+  `/tmp/opencode/bin/actionlint .github/workflows/staging.yml` and
+  `git diff --check` passed. Two intermediate `bun run check` attempts failed
+  because the new upgrade fixture shared migrated D1 state within its test file;
+  the fixture was corrected and the final check passed.
+
+- Branch `feat/phase-1-data-foundation` was created from clean local `main`.
+- D01–D04 are **complete locally**. Local/test D1
+  bindings, generated types, schema, migrations, an immutable versioned catalog
+  snapshot and a scoped product repository exist. A built-workerd test now
+  proves that Astro and Hono read the same test D1 snapshot after Wrangler
+  migration and workerd seed, with separate test persistence. The ordinary local
+  Astro dev persistence path was subsequently checked in an isolated copy;
+  review findings and remaining limitations are recorded above.
+- Stable Drizzle ORM 0.45.4 and Kit 0.31.11 are pinned. A clean frozen Bun
+  installation succeeded; no lifecycle trust was added. Kit emitted flat SQL
+  and `meta` snapshots. The first attempted migration failed because a CHECK
+  contained a parameter; the failed, unapplied generation was replaced, and the
+  corrected migrations applied locally. Later custom trigger SQL was added as
+  separate migrations. Never modify a successfully applied migration.
+- The deterministic `catalog-v1` template has 40 products, 80 variants and
+  seven categories. Its UTF-8 snapshot measured 33,985 bytes; SHA-256
+  `407784a8f770d602ddb8ca8d4258145860458419b9de33780f19c3dfe4f9f326`.
+  Local seed was run twice with the same result. Template triggers are
+  application safeguards, not protection against a database administrator.
+- D05 remote remains **pending**: no D1 resources, migration credentials,
+  remote migrations, isolation smoke, deploy, push, merge or commit were
+  authorized or performed. Existing staging and manual validators reject D1
+  bindings; no schema-dependent non-test route has been introduced.
+- Local verification: clean isolated `bun install --frozen-lockfile`,
+  `bun run db:generate`, `bun run db:check`, repeat `bun run db:migrate:local`,
+  repeat `bun run db:seed:local`, `bun run cf:types:check`, `bun run check`
+  (90 unit tests, 8 Workers tests and 6 commit checks), `bun run build`,
+  `bun run test:e2e` (14 tests), `/tmp/opencode/bin/actionlint
+  .github/workflows/staging.yml` and `git diff --check` passed. The first
+  aggregate check found formatting differences in generated Drizzle metadata;
+  that metadata is now excluded from formatting rather than rewritten.
+- Running local migration and seed concurrently once produced `SQLITE_BUSY`
+  during seed startup. A subsequent sequential seed passed with the same hash.
+  Serialize local operations against the same persistence directory; concurrent
+  local process safety has not been established.
+- Review identified missing end-to-end entrypoint and negative-constraint
+  coverage. Cyclic category updates now have a custom SQL trigger, the
+  provisional image is a local project-authored SVG, and additional D1
+  constraint tests were added. Security review confirmed that a structurally
+  constructed workspace context is not authorization. A later custom migration
+  validates SKU and slug syntax. Migration 0004 validates canonical UUIDs and
+  integer upper bounds, aborting without rewriting incompatible existing rows.
+- Follow-up local verification: `bun run check` passed 92 unit and 17 Workers
+  tests plus six commit checks. `bun run test:e2e` passed 16 tests, including
+  Astro/Hono D1 read access, production smoke-route denial and a test build
+  running with a non-test environment. E2E migration and seed use an exclusive
+  temporary directory rather than the development D1 persistence; two sequential
+  runs independently applied all five migrations. Parallel full E2E runs still
+  share build output paths and have not been verified.
+  The Astro adapter has `remoteBindings: false` explicitly. Remote D1
+  target/readiness validation remains a separately approved D05 task.
+- An earlier attempt to add a parallel `astro dev` E2E server exited before readiness;
+  its precise cause was not established. The experimental server was removed,
+  and the built-Worker E2E suite passed again. The ordinary local development
+  server's end-to-end D1 persistence was subsequently checked as described above.
+
 ## Phase 0 — complete
 
 Phase 0 bootstrap is complete. Protected staging automation is operational,
@@ -23,8 +230,8 @@ with deployment and smoke verified as **separate** pieces of evidence:
 Automatic Preview deployment and cleanup remain deferred, and production has
 not been deployed. The corrected Service Auth policy is owner-reported; the
 original smoke failure's precise cause was not recorded. Remote KV marker
-isolation remains untested. The next scoped work is Phase 1 planning; no Phase 1
-implementation has started.
+isolation remains untested. At that historical point, Phase 1 implementation had
+not started; current Phase 1 status is recorded above.
 
 ## First automated staging deployment — smoke investigation
 

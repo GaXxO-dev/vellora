@@ -1,5 +1,29 @@
 # Deployment strategy — Cloudflare Workers
 
+## Phase 1 D1 gate — readiness work in progress
+
+Local/test use emulated D1 bindings. Staging, Preview and production have
+separate owner-created databases and explicit source bindings. The staging
+validator checks independently protected identifiers and manual migration
+readiness evidence; the manual cross-environment path also applies the strict
+generated-config allowlist to staging and production. These changes do not approve a
+schema-dependent deployment. `/api/readiness` is a sanitized, read-only
+shallow check and does not prove complete schema or remote isolation.
+Before introducing such a route or remote binding, separately review a gate
+that verifies approved account, Worker, distinct environment database IDs,
+migration target, application SHA and the exact migration hashes against
+independently protected evidence. A build-produced flag alone is insufficient.
+
+After separate owner approval, inventory resources and costs; provision distinct
+Preview, staging and future production D1 databases; verify ownership and
+isolation; prepare backup/restore and expand/contract compatibility; grant a
+separate narrowly scoped migration credential without widening the staging
+deploy token; review and apply the exact migrations to the verified target;
+independently record and verify migration readiness; only then approve a
+matching deployment and smoke. Dedicated databases are required for
+schema-changing or concurrent Preview work. Missing or ambiguous evidence
+stops the operation. Worker rollback does not revert database state.
+
 ## Staging automation — active
 
 The first controlled automated staging deployment succeeded, but its integrated
