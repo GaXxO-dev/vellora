@@ -1,5 +1,157 @@
 # Progress
 
+## Pre-Phase-2 follow-up — release recovery and check identity
+
+- The owner confirmed this is a single-person project; a second-person review
+  requirement is not appropriate. No approving-review requirement was added.
+- Prepared `docs/recovery-runbook.md` with release prerequisites, incident
+  decisions and cross-resource recovery/reconciliation limits. The D1 drill
+  does not establish a production RTO/RPO or a full application recovery.
+- Prepared a uniquely named `vellora-artifact-transfer` PR check which runs
+  after `build` and `verify`, including when prerequisites are skipped or fail,
+  and fails unless both succeeded. Local tests exercise success, failure,
+  cancellation, skipped and missing results. Existing required contexts remain
+  unchanged while this is unmerged. A safe transition requires PR CI to pass,
+  an explicitly approved merge (which may deploy staging), then read-only
+  inspection and a separately verified ruleset update to replace the generic
+  `build`/`verify` contexts with the unique gate. Until then, reviewers must
+  continue to check the existing contexts.
+
+## Pre-Phase-2 follow-up — drill cleanup
+
+- The owner authorized deleting the isolated synthetic drill database if no
+  longer needed. Its recovery evidence and migration/fixture hashes were
+  recorded below; its temporary local record and local SQLite drill directory
+  were no longer present when cleanup was prepared. Before deletion,
+  account-scoped metadata matched the recorded UUID and unique name. Primary
+  reads confirmed the recorded synthetic template hash, one active workspace,
+  six migrations and no rows in the remaining application tables. A first
+  attempted aggregate query including provider-internal `_cf_KV` failed; the
+  subsequent successful read excluded that internal table. This did not mutate
+  data.
+- Rechecked five deployed script settings, six Worker Preview Base settings
+  and one latest Preview deployment; none referenced the drill UUID at that
+  point. Sent one authorized deletion request for UUID
+  `6657d83b-e660-4255-9fc8-6ad11dc1ae5f`; Cloudflare reported success. A
+  subsequent exact-ID metadata request returned HTTP 404, and a fresh account
+  inventory showed the drill UUID absent and all three named environment D1
+  IDs still present. No other database was deleted. The historical bookmarks
+  in the drill record should not be treated as usable after database deletion.
+
+## Pre-Phase-2 follow-up — isolated remote D1 recovery drill
+
+- With specific owner authorization, created exactly one synthetic drill D1:
+  `vellora-recovery-drill-4e47970dd139416198ccb02b745c1a86`, UUID
+  `6657d83b-e660-4255-9fc8-6ad11dc1ae5f`, in account
+  `172313ac8b361802ca128d312f4fddb6`. Before creation the inventory contained
+  five databases; reported total size was 1,527,808 bytes and lagging
+  account-wide analytics for the UTC day showed 1,555 rows read and 288
+  written. Free limits and their caveats are in `d1-recovery-drill.md`.
+- Independently verified the new database name and UUID via account-scoped
+  metadata. Inspected settings of five existing deployed scripts, Preview Base
+  metadata of six Workers and the latest deployment of the one Preview: no
+  binding matched the new ID. This is point-in-time metadata, not proof about
+  all historical versions or concurrent changes. No Worker was deployed or
+  bound to the drill database by this operation.
+- Copied and hash-checked the six migration SQL files into an isolated
+  configuration under `/tmp/opencode/vellora-d1-remote-drill-hxloe24l`; applied
+  migrations 0000–0005 using Wrangler 4.170.0 to that exact remote ID, then
+  independently queried the six migration-history rows. SHA-256 hashes:
+  `0000` `5424bc6ee0d5c4b7d58ff5c322bc66ae2d6d0cd09e73a0225aff97ccdf12aa60`;
+  `0001` `19f33f7b509538035b968708a83bd63cd0581ae20d99ae7122d1e77421ef8957`;
+  `0002` `9e2aa25f44dbbc7c04e1b927f95fe8506a362c7a61651e5257bf57ff79c134cd`;
+  `0003` `ebf7da2559b49760b19e3888308ccb2d3f521cd292725f2f04db12530eaeaa89`;
+  `0004` `fb67a6428ed57ce1d3a6563e266c6ec100005751c5a138a110823e691e09bada`;
+  `0005` `04c46fd18618894b1c9fc17caf3a15a6a6ab2760379217a8b6383b9bbdac5360`.
+  The temporary directory and its `record.json` were no longer present when
+  cleanup was later prepared; the hashes above were preserved in this document.
+  Inserted one synthetic
+  template and workspace; seed SQL SHA-256
+  `daa51aa5a76458066b23830d2087b85855ce048a15b87ac3cba310d07bb55f42`,
+  fixture SHA-256
+  `b73112f2a0ab129c6a6ab86899421b2df5cdc42d2bcd28fdc4cfcbe86e958b1d`.
+  A primary D1 query confirmed their exact pre-bookmark values.
+- After capturing the current bookmark
+  `00000001-00000014-00005137-14c56bff28574b05ec213dad785edc29`, changed
+  the synthetic workspace and inserted a second one; mutation SQL SHA-256
+  `55641e01282c44f8b7d50d60a1cdaaa2172ad8b85339a3f3b1b10cdc9fa14664`.
+  A primary D1 read confirmed both changes. Reverified account, database ID
+  and name, then made **one** Time Travel restore to the recorded bookmark.
+  The provider returned the requested bookmark and previous bookmark
+  `00000001-ffffffff-00005137-43a39901884fb43592f220f0b316e3d5`.
+  No undo or retry was performed.
+- Primary D1 reads after restore confirmed the original template/workspace,
+  absence of the later workspace, all six migration rows, three immutable
+  template triggers and an empty foreign-key check. Attempts to update the
+  immutable template and insert an invalid foreign key were rejected; a final
+  read confirmed the expected restored data. Restore began at
+  `2026-12-04T14:36:55.903120Z`, the provider returned at
+  `14:36:58.121564Z`, and the first verification completed at
+  `14:37:12.048907Z`; approximately 16.15 seconds is this exercise's
+  observed interval, not a production RTO.
+- This demonstrates one synthetic D1 Time Travel restore, not recovery of a
+  real environment, an application deployment, concurrent writes, other
+  services or a release recovery plan. At that time the drill database was
+  retained, and no deployment, billing or resource deletion was performed.
+  Its later authorized cleanup is recorded above. No Preview, staging or
+  production database was restored or mutated. This follow-up and the plan
+  remain local and uncommitted.
+
+## Pre-Phase-2 follow-up — remote recovery plan
+
+- Prepared `docs/d1-recovery-drill.md` for a separately authorized,
+  synthetic-only D1 Time Travel exercise on a new, unbound database. Read-only
+  Wrangler inventory returned five D1 databases, including the three named
+  Vellora environment databases; official documentation lists a Free limit of
+  ten. This is a point-in-time count, not a guarantee of available write,
+  read or storage quota. Installed Wrangler 4.170.0 help identifies Time Travel
+  info and restore as remote operations. No database was created, written,
+  restored or deleted, and no credentials were exposed. The plan and this
+  follow-up remain local and uncommitted.
+
+## Pre-Phase-2 follow-up — required artifact checks
+
+- With owner authorization, updated GitHub repository ruleset `28553776`
+  `Protect main` to require GitHub Actions contexts `build` and `verify`, in
+  addition to the existing `checks`, all with integration ID `15368`. A fresh
+  ruleset read exactly matched the intended update and independently querying
+  effective rules for `main` returned all three contexts. The ruleset remains
+  active and strict, requires PRs, has no configured bypass actors, and
+  retains its existing deletion and non-fast-forward rules. No staging
+  variable, deployment or other remote resource was changed.
+- This is provider configuration and read-back, not an adversarial merge test.
+  The context names `build` and `verify` are generic and identify the GitHub
+  Actions integration, not a workflow-specific trust anchor; avoid creating
+  other jobs with the same names. GitHub documents that conditionally skipped
+  jobs can be treated as successful and skipped workflows can leave required
+  checks pending. Review changes to required workflow triggers and job
+  conditions carefully. This follow-up remains local and uncommitted.
+
+## Pre-Phase-2 follow-up — PR #9 merge
+
+- With owner authorization, squash-merged PR #9 as
+  `e2968a768804a6ed07bed1081430a2dea65c75e5` after its regular checks and
+  secret-free artifact build/verify passed. `STAGING_DEPLOY_ENABLED` remained
+  `true`. Main CI run `47349436693` passed checks, staging build, protected
+  artifact upload/download, staging deployment and authenticated Access smoke.
+  The deploy log reported Worker version
+  `025a41ef-00e9-49af-90e4-ff15dda64344` for the merged SHA. No annotations
+  were reported for the checks or staging deployment jobs. This record is a
+  local uncommitted follow-up so it does not trigger another main deployment.
+
+## Pre-Phase-2 follow-up — PR artifact transfer
+
+- PR #9's secret-free artifact workflow passed both build and second-runner
+  verification in GitHub Actions run `47348906066`; the regular CI checks also
+  passed in run `47348905903`. These runs tested the PR revision containing
+  commit `24851e0`. The new workflow exercised the same pinned upload/download
+  Actions and archive verification, but not the protected staging environment,
+  its deployment credentials, actual deployment or smoke. Its `build` and
+  `verify` checks are not currently configured as required by the observed
+  default-branch ruleset; reviewers must check them explicitly. The PR remains
+  open and merging can automatically deploy staging. This result is a local
+  documentation update, not part of the CI-tested commit.
+
 ## Pre-Phase-2 follow-up — PR CI
 
 - PR #9 checks passed in GitHub Actions run `47348192767` for commit

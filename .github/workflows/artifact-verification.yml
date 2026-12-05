@@ -78,3 +78,19 @@ jobs:
           test "$(find "$RUNNER_TEMP/download" -type f | wc -l)" -eq 1
           mkdir "$RUNNER_TEMP/verified"
           python3 scripts/staging-artifact.py restore "$SOURCE_SHA" "$ARCHIVE_SHA256" "$RUNNER_TEMP/download/staging.tar.gz" "$RUNNER_TEMP/verified"
+
+  artifact_gate:
+    name: vellora-artifact-transfer
+    needs: [build, verify]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require both artifact jobs to succeed
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+          VERIFY_RESULT: ${{ needs.verify.result }}
+        run: |
+          set -euo pipefail
+          test "$BUILD_RESULT" = success
+          test "$VERIFY_RESULT" = success
