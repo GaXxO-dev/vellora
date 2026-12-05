@@ -41,6 +41,28 @@ it("uses the staging artifact Actions in a secret-free PR verification workflow"
   );
 });
 
+it("fails the unique artifact gate unless both prerequisite jobs succeed", () => {
+  const workflow = readFileSync(".github/workflows/artifact-verification.yml", "utf8");
+  expect(workflow).toMatch(
+    /name: vellora-artifact-transfer\s+needs: \[build, verify\]\s+if: \$\{\{ always\(\) \}\}/,
+  );
+  expect(workflow).toContain("BUILD_RESULT: ${{ needs.build.result }}");
+  expect(workflow).toContain("VERIFY_RESULT: ${{ needs.verify.result }}");
+  const guard = workflow.match(
+    /- name: Require both artifact jobs to succeed[\s\S]*?run: \|\n((?: {10}.+\n)+)/,
+  )?.[1];
+  if (!guard) throw new Error("Missing artifact gate guard");
+  const run = (build: string, verify: string) =>
+    spawnSync("bash", ["-c", guard], {
+      env: { ...process.env, BUILD_RESULT: build, VERIFY_RESULT: verify },
+    }).status;
+  expect(run("success", "success")).toBe(0);
+  for (const status of ["failure", "skipped", "cancelled", ""]) {
+    expect(run(status, "success")).not.toBe(0);
+    expect(run("success", status)).not.toBe(0);
+  }
+});
+
 it("keeps both staging job guards aligned with the reviewed repository", () => {
   const workflow = readFileSync(".github/workflows/staging.yml", "utf8");
   expect(
