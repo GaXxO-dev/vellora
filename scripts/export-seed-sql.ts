@@ -1,5 +1,5 @@
-import { catalogTemplateV1 } from "../src/modules/catalog/template-v1";
-import { serializeTemplate } from "../src/modules/catalog/template";
+import { catalogTemplateV1 } from "@/modules/catalog/template-v1";
+import { serializeTemplate } from "@/modules/catalog/template";
 
 // Output only; the operator must review the target and authorize any remote execution.
 const snapshot = await serializeTemplate(catalogTemplateV1);

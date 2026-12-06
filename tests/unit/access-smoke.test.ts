@@ -1,14 +1,51 @@
 import { spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, it, vi } from "vitest";
-import {
-  formatSmokeDiagnostic,
-  smokeAccess,
-  type SmokeDiagnostic,
-} from "../../src/server/access-smoke";
+import { formatSmokeDiagnostic, smokeAccess, type SmokeDiagnostic } from "@/server/access-smoke";
 import { deploymentTargets } from "@/server/deployment-targets";
 
 const origin = deploymentTargets.stagingOrigin;
 const accessHost = "example.cloudflareaccess.com";
+
+it("loads the actual smoke entrypoint without installed dependencies", () => {
+  const directory = mkdtempSync(join(tmpdir(), "vellora-alias-smoke-"));
+  try {
+    mkdirSync(join(directory, "scripts"));
+    mkdirSync(join(directory, "src/server"), { recursive: true });
+    for (const file of [
+      "tsconfig.json",
+      "package.json",
+      "scripts/smoke-access.ts",
+      "src/server/access-smoke.ts",
+      "src/server/deployment-targets.ts",
+    ]) {
+      cpSync(file, join(directory, file));
+    }
+    const result = spawnSync("bun", ["run", "scripts/smoke-access.ts"], {
+      cwd: directory,
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME,
+        APP_ENV: "test",
+        APP_MODE: "demo",
+        PAYMENTS_MODE: "fake",
+        EMAIL_MODE: "demo",
+      },
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe("");
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      check: "configuration",
+      result: "fail",
+      code: "INVALID_SMOKE_CONFIGURATION",
+    });
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 it("keeps the independently reviewed staging trust anchor", () => {
   expect(origin).toBe("https://vellora-staging.alvarourenacarrillo11.workers.dev");

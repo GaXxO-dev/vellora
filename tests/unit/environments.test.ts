@@ -5,7 +5,7 @@ import {
   validateDeploymentArtifacts,
   validatePreviewMigrationConfig,
   validateStagingDeploymentArtifact,
-} from "../../src/server/deployment-validation";
+} from "@/server/deployment-validation";
 
 type Bindings = {
   vars?: Record<string, unknown>;

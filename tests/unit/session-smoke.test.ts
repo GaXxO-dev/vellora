@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { smokeCookieOptions, validateSmokeToken } from "../../src/server/session-smoke";
+import { smokeCookieOptions, validateSmokeToken } from "@/server/session-smoke";
 
 const bindings = {
   APP_ENV: "test",

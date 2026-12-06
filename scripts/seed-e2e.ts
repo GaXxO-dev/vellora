@@ -1,7 +1,7 @@
 import { getPlatformProxy } from "wrangler";
 import { resolve, sep } from "node:path";
-import { catalogTemplateV1 } from "../src/modules/catalog/template-v1";
-import { seedCatalogTemplate } from "../src/server/db/seed";
+import { catalogTemplateV1 } from "@/modules/catalog/template-v1";
+import { seedCatalogTemplate } from "@/server/db/seed";
 
 // This isolated fixture can only use the named test environment and local workerd.
 const root = resolve(".wrangler/e2e-runs");

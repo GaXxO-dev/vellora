@@ -1,5 +1,109 @@
 # Progress
 
+## Release preparation — validation and alias follow-ups
+
+- Classified the complete change as schema-sensitive because internal catalog
+  validation derives from the ORM model. No table definition, migration SQL,
+  SQL query, seed data, binding or required database shape changes. Product
+  validation preserves the prior four-field contract and scoped queries;
+  clean local migrations, seed and repository isolation tests passed. This
+  slice does not enable catalog mutations over HTTP.
+- After fetching current `main`, verified the previous readiness documentation
+  was already merged in PR #11. Staging activation was observed as `true`.
+  A local staging-configured artifact passed the deploy-mode validator against
+  the protected staging variables, including the current migration digest and
+  approved account/database readiness identifiers. These are configuration
+  comparisons, not an independent query of remote D1 contents or a hosted
+  deployment. Existing staging schema compatibility relies on the documented
+  prior migration evidence and the absence of a schema change in this diff.
+- The owner authorized commit, PR and staging deployment. PR checks and the
+  actual hosted deployment and authenticated smoke still must pass before
+  claiming release success. Production is outside this operation.
+
+## Phase 0 follow-up — aliases in scripts and tests
+
+- PRD P13, roadmap B02/B06/B08 maintenance; no Phase 2 feature. Migrated
+  cross-directory source imports to the existing `@/` mapping in `src/`, Bun
+  scripts, unit/Workers tests and the Playwright configuration test. Kept
+  same-directory imports and configuration file paths unchanged; no new
+  resolver, dependency or trust anchor was introduced.
+- Added a unit test invoking the actual Bun migration digest script and another
+  that copies the smoke entrypoint, tsconfig and dependencies from `src/` to a
+  temporary directory without `node_modules`, then checks its safe,
+  configuration-error exit. Security review identified this dependency-free
+  smoke path; no confirmed security defect was found, but the reviewer could
+  not inspect the full diff.
+- `bun run check` initially stopped on formatting, then on the new smoke
+  test's incomplete typed environment; both were corrected. The final run
+  passed 125 unit tests, 26 Workers tests and six commit checks.
+  `bun run test:e2e` passed 18 tests, including the aliased Playwright test and
+  nested E2E seed. `CLOUDFLARE_ENV=staging bun run build` and the staging
+  validator in build mode passed, including a separate copied-source fixture
+  linked to isolated tooling. This is not the GitHub deploy job.
+- `bun run scripts/migration-digest.ts` and `bun run scripts/export-seed-sql.ts`
+  passed. The smoke and deployment validators without arguments reached their
+  expected fail-closed paths. In an isolated local fixture, applied migrations
+  and ran `scripts/seed-local.ts` after changing its imports; the seed passed.
+  No existing development database, remote resource or credential was used.
+- Next: review the complete diff and run normal approval gates. Remote CI and
+  authenticated staging smoke remain unverified; no commit, push or deployment
+  was performed.
+
+## D04 follow-up — staging tooling checksum review
+
+- Reviewed the manifest and lockfile diff: only the pinned `drizzle-zod`
+  dependency and its lock entry were added. Security review recommended keeping
+  literal checksums and all existing staging guards. Updated the two affected
+  hashes in `.github/workflows/staging.yml`; the `bunfig.toml` hash did not
+  change. These same-revision hashes detect drift, not malicious changes.
+- Added a secret-free unit check of the actual workflow checksum block and a
+  stale-digest failure case in `tests/unit/staging-workflow.test.ts`. It runs
+  with the existing test suite; it does not simulate GitHub's deploy job.
+- Extracted the actual workflow block and verified all three checksums with
+  `sha256sum --check`. An isolated `bun install --frozen-lockfile` passed in
+  `/tmp/opencode/vellora-tooling-GLC44W`. `bun run check` passed with 123 unit
+  tests, 26 Workers tests and six commit checks; `bun run build` and
+  `git diff --check` passed. No browser flow changed; E2E was not run.
+- No remote workflow or deployment was executed. Main merges may trigger
+  staging while its activation variable is enabled; review and explicit
+  approval remain required before commit, push, merge or deployment. The next
+  feature gate remains Phase 2 identity and authorization before catalog RPC
+  mutations.
+
+## D04 follow-up — derived internal catalog validation
+
+- PRD P09 (catalog validation) and P05 (identity boundary); roadmap D04
+  follow-up only, not completion of A01–A05 or I01. The Hono RPC echo remains
+  the only validated example; no catalog endpoint or authenticated context was
+  introduced. P02 published-only reads remain future catalog work.
+- The current Drizzle Zod documentation describes `drizzle-orm/zod` with an
+  ORM release candidate. Installed `drizzle-orm` 0.45.4 does not export that
+  path. Instead, pinned `drizzle-zod` 0.8.3, whose published peer ranges include
+  the installed ORM and Zod 4.6.7. Registry metadata lists no install lifecycle
+  scripts; no dependency was trusted. Context7 was unavailable due to quota;
+  consulted https://orm.drizzle.team/docs/zod and package registry metadata.
+- `src/modules/catalog/validation.ts` derives the four existing internal
+  product fields from the select schema, retaining required status despite its
+  database default, explicit text refinements and unknown-key stripping.
+  Repository-generated IDs, workspace and timestamps remain separate.
+  Generated validation does not replace SQL constraints, authorization or
+  domain rules. The independent versioned seed schema is unchanged.
+- Verification: `bun run check` passed (122 unit tests, 26 Workers tests and
+  six commit checks); `bun run build` passed. A separate Workers test run
+  emitted third-party `drizzle-zod` sourcemap warnings but passed. No browser
+  flow changed, so E2E was not run. The package's compatibility with a future
+  catalog Hono RPC contract is not established by this internal slice.
+- Next: after A01–A05, design and test scoped I01 request/response DTOs and
+  Hono RPC client/HTTP contracts, with explicit field allowlists, CSRF and
+  authorization; reassess the built-in integration during a separately reviewed
+  stable ORM upgrade. No migration, deployment, commit or push was performed.
+- Review found no confirmed validator defect. Staging's protected tooling
+  checksum gate in `.github/workflows/staging.yml` still contains the previous
+  `package.json` and `bun.lock` hashes; both differ from the current files.
+  Staging deployment would have failed that gate. The subsequent local follow-up
+  updates only those two hashes; the Bun configuration hash and all other
+  staging controls remain unchanged. See the follow-up below for verification.
+
 ## Pre-Phase-2 follow-up — PR #10 merge
 
 - With owner authorization, squash-merged PR #10 as

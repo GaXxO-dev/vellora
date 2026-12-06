@@ -90,8 +90,8 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum --check <<'CHECKSUMS'
-          c925d1b6d6745e144615658c91889bea581f6790e9ebda44583d392e7298050d  package.json
-          e9da3f81c99a645d658c8fb195125add220e0073d97e84c8f292f6072561e0ac  bun.lock
+          983624251ab20f22f65ace090e22e540db41d6b51bdd68aeff1a87a085d18d65  package.json
+          affddcf0c7c1bf90c4cea92daaeac2fdf20d4dbbc2d9816b2ba6ea2c7237a555  bun.lock
           f53a05b6bfa66f9b6abf56ed023d1b120f2ecf65e46461d5e2d1a85dfc22a728  bunfig.toml
           CHECKSUMS
           mkdir "$RUNNER_TEMP/tooling"

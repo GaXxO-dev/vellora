@@ -3,6 +3,24 @@ import { spawnSync } from "node:child_process";
 import { expect, it } from "vitest";
 import { deploymentTargets } from "@/server/deployment-targets";
 
+it("detects stale protected tooling checksums without deployment credentials", () => {
+  const workflow = readFileSync(".github/workflows/staging.yml", "utf8");
+  const block = workflow.match(
+    /sha256sum --check <<'CHECKSUMS'\n((?: {10}[^\n]+\n)+) {10}CHECKSUMS/,
+  )?.[1];
+  if (!block) throw new Error("Missing staging tooling checksums");
+  const lines = block
+    .trim()
+    .split("\n")
+    .map((line) => line.trim());
+  expect(lines.map((line) => line.slice(66))).toEqual(["package.json", "bun.lock", "bunfig.toml"]);
+  const verify = (input: string) => spawnSync("sha256sum", ["--check"], { input }).status;
+  expect(verify(lines.join("\n") + "\n")).toBe(0);
+  const stale = [...lines];
+  stale[0] = `${"0".repeat(64)}  package.json`;
+  expect(verify(stale.join("\n") + "\n")).not.toBe(0);
+});
+
 it("disables setup-node automatic package caching in CI and staging", () => {
   for (const path of [".github/workflows/ci.yml", ".github/workflows/staging.yml"]) {
     const workflow = readFileSync(path, "utf8");

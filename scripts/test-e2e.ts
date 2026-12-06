@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { resolve } from "node:path";
-import { previewKvProbeKey, previewKvProbeValue } from "../src/server/preview-kv-probe";
+import { previewKvProbeKey, previewKvProbeValue } from "@/server/preview-kv-probe";
 
 // Each run owns only the directory returned by mkdtemp, never development state.
 const root = resolve(".wrangler/e2e-runs");

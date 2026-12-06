@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { parseConfigFileTextToJson } from "typescript";
-import { assertMigrationReadiness, migrationDigest } from "../src/server/db/migration-digest";
+import { assertMigrationReadiness, migrationDigest } from "@/server/db/migration-digest";
 import {
   validateDeploymentArtifacts,
   validatePreviewMigrationConfig,
   validateStagingDeploymentArtifact,
-} from "../src/server/deployment-validation";
+} from "@/server/deployment-validation";
 
 // Pass preserved production/staging artifacts and an independently approved target manifest.
 const paths = process.argv.slice(2);
