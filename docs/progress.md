@@ -1,5 +1,32 @@
 # Progress
 
+## Pre-Phase-2 follow-up — PR #10 merge
+
+- With owner authorization, squash-merged PR #10 as
+  `29506fade77bf32d02823f22c377d8a8eb1152da` after its regular and artifact
+  checks passed. `STAGING_DEPLOY_ENABLED` remained `true`. Main CI run
+  `47534511108` passed checks, staging build, deployment and authenticated
+  smoke; the deploy log reported Worker version
+  `c38e6768-e565-4b13-a2bf-3a73037a27ea`.
+- After that success, and with owner authorization, updated ruleset
+  `28553776` to require `checks` and `vellora-artifact-transfer` from GitHub
+  Actions integration `15368`, replacing the generic `build` and `verify`
+  contexts. Exact ruleset read-back matched the intended change, including
+  preserved PR, strict status, deletion, non-fast-forward and empty bypass
+  settings; a separate effective-rules query returned the two intended
+  contexts. This is configuration evidence, not an adversarial merge test.
+  The new check passed in PR #10 and its local guard tests reject failed,
+  skipped, cancelled and missing prerequisite results.
+
+## Pre-Phase-2 follow-up — PR #10 checks (historical snapshot)
+
+- PR #10's regular checks passed in run `47534184943`, and its artifact build,
+  verify and uniquely named `vellora-artifact-transfer` gate passed in run
+  `47534184942` for commit `d481421`. The staging job was skipped on the PR.
+  At that time the default-branch ruleset still required `checks`, `build` and
+  `verify`; the unique gate was not yet required, and the PR was still open.
+  This result was recorded after the CI-tested commit.
+
 ## Pre-Phase-2 follow-up — release recovery and check identity
 
 - The owner confirmed this is a single-person project; a second-person review
