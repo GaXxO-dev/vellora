@@ -4,7 +4,7 @@ import {
   assertStagingEligibility,
   assertTrustedPullRequest,
   cleanupName,
-} from "../../src/server/deployment-policy";
+} from "@/server/deployment-policy";
 
 const sha = "a".repeat(40);
 const trusted = {

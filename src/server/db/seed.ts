@@ -1,4 +1,4 @@
-import { serializeTemplate } from "../../modules/catalog/template";
+import { serializeTemplate } from "@/modules/catalog/template";
 
 /** Snapshot immutability is an application safeguard, not provider access control. */
 export async function seedCatalogTemplate(db: D1Database, version: string, value: unknown) {

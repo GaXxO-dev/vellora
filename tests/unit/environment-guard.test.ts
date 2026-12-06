@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseEnvironment } from "../../src/server/environment";
+import { parseEnvironment } from "@/server/environment";
 
 describe("runtime environment guard", () => {
   for (const appEnv of ["local", "test", "preview", "staging", "production"] as const) {

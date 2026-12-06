@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { reportDiagnostic } from "../../src/server/diagnostics";
+import { reportDiagnostic } from "@/server/diagnostics";
 
 afterEach(() => vi.restoreAllMocks());
 

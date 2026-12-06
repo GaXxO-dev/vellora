@@ -1,6 +1,6 @@
 import { getPlatformProxy } from "wrangler";
-import { catalogTemplateV1 } from "../src/modules/catalog/template-v1";
-import { seedCatalogTemplate } from "../src/server/db/seed";
+import { catalogTemplateV1 } from "@/modules/catalog/template-v1";
+import { seedCatalogTemplate } from "@/server/db/seed";
 
 // Pin the named local environment and disable remote bindings unconditionally.
 const proxy = await getPlatformProxy<Cloudflare.LocalEnv>({

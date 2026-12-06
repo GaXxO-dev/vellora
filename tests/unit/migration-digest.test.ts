@@ -1,4 +1,5 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -6,7 +7,7 @@ import {
   assertMigrationReadiness,
   assertMigrationTarget,
   migrationDigest,
-} from "../../src/server/db/migration-digest";
+} from "@/server/db/migration-digest";
 
 const directories: string[] = [];
 
@@ -21,6 +22,12 @@ afterEach(async () => {
 });
 
 describe("migration history digest", () => {
+  it("resolves source aliases in a standalone Bun script", async () => {
+    const result = spawnSync("bun", ["run", "scripts/migration-digest.ts"], { encoding: "utf8" });
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe(await migrationDigest("drizzle"));
+  });
+
   it("is deterministic and covers filenames, order and exact bytes", async () => {
     const first = await fixture();
     const second = await fixture();

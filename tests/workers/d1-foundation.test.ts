@@ -2,16 +2,16 @@
 import { applyD1Migrations, type D1Migration } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { createDatabase } from "../../src/server/db/client";
+import { createDatabase } from "@/server/db/client";
 import { sql } from "drizzle-orm";
-import { catalogTemplateV1 } from "../../src/modules/catalog/template-v1";
-import { seedCatalogTemplate } from "../../src/server/db/seed";
+import { catalogTemplateV1 } from "@/modules/catalog/template-v1";
+import { seedCatalogTemplate } from "@/server/db/seed";
 import {
   createProduct,
   deleteProduct,
   listProducts,
   updateProduct,
-} from "../../src/modules/catalog/repository";
+} from "@/modules/catalog/repository";
 
 const migrations = (env as typeof env & { TEST_MIGRATIONS: D1Migration[] }).TEST_MIGRATIONS;
 const db = env.DB;
@@ -146,11 +146,29 @@ describe("local D1 migration foundation", () => {
       description: "Mesa de roble",
       status: "draft" as const,
     };
-    const id = await createProduct(first, data);
+    const supplied = {
+      ...data,
+      name: " Mesa ",
+      workspaceId: b,
+      id: "attacker-controlled",
+      createdAt: 1,
+    };
+    const id = await createProduct(first, supplied);
+    const created = (await listProducts(first))[0];
+    expect(created).toMatchObject({ id, workspaceId: a, name: "Mesa" });
+    expect(created.createdAt).not.toBe(1);
     await createProduct(second, data);
     expect(await listProducts(first)).toHaveLength(1);
     expect((await updateProduct(second, id, data)).meta.changes).toBe(0);
     expect((await deleteProduct(second, id)).meta.changes).toBe(0);
+    await expect(updateProduct(first, id, { ...data, slug: "Invalid slug" })).rejects.toThrow();
+    await updateProduct(first, id, { ...supplied, name: " Updated " });
+    expect((await listProducts(first))[0]).toMatchObject({
+      id,
+      workspaceId: a,
+      name: "Updated",
+      createdAt: created.createdAt,
+    });
     expect(await listProducts(first)).toHaveLength(1);
     await expect(listProducts({ ...first, workspaceId: "invalid" })).rejects.toThrow();
     await expect(

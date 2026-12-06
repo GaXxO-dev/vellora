@@ -3,12 +3,12 @@ import { parseConfigFileTextToJson } from "typescript";
 import {
   validatePreviewMigrationConfig,
   validateStagingDeploymentArtifact,
-} from "../src/server/deployment-validation";
+} from "@/server/deployment-validation";
 import {
   assertMigrationReadiness,
   assertMigrationTarget,
   migrationDigest,
-} from "../src/server/db/migration-digest";
+} from "@/server/db/migration-digest";
 
 try {
   const [mode, configPath] = process.argv.slice(2);

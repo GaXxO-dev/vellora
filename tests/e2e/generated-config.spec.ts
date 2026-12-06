@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { parseConfigFileTextToJson } from "typescript";
-import { validateDeploymentArtifacts } from "../../src/server/deployment-validation";
+import { validateDeploymentArtifacts } from "@/server/deployment-validation";
 
 type GeneratedConfig = {
   name: string;

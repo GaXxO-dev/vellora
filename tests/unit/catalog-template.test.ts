@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { catalogTemplateV1 } from "../../src/modules/catalog/template-v1";
-import {
-  canonicalJson,
-  serializeTemplate,
-  templateSchema,
-} from "../../src/modules/catalog/template";
+import { catalogTemplateV1 } from "@/modules/catalog/template-v1";
+import { canonicalJson, serializeTemplate, templateSchema } from "@/modules/catalog/template";
 
 describe("catalog template validation", () => {
   it("is deterministic and fits the snapshot limit", async () => {

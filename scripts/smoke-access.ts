@@ -1,4 +1,4 @@
-import { formatSmokeDiagnostic, smokeAccess, SmokeFailure } from "../src/server/access-smoke";
+import { formatSmokeDiagnostic, smokeAccess, SmokeFailure } from "@/server/access-smoke";
 
 try {
   await smokeAccess(

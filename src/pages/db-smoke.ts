@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
-import { smokeEnabled } from "../server/session-smoke";
-import { readTemplateFingerprint } from "../server/db/smoke";
+import { smokeEnabled } from "@/server/session-smoke";
+import { readTemplateFingerprint } from "@/server/db/smoke";
 
 export const prerender = false;
 

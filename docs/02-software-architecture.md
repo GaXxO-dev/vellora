@@ -41,10 +41,12 @@ Each module can contain schema, repository, service, validator, routes and error
 
 Cross-directory application imports use `@/` for `src/`, configured in `tsconfig.json`.
 Astro resolves this mapping; standalone Vitest configurations enable Vite's
-`resolve.tsconfigPaths`. Same-directory imports may remain relative. This is
-not a universal runtime alias: standalone scripts, configuration, CSS and other
-tools must use a verified resolver or relative paths. Alias syntax does not
-permit browser imports of server implementation or deployment trust anchors.
+`resolve.tsconfigPaths`. Tests and Bun scripts may use it for `src/` where
+their actual execution path has been verified; Playwright test files also use
+the mapping. Same-directory imports may remain relative. This is not a universal
+runtime alias: configuration files, CSS and other tools must use a verified
+resolver or relative paths. Alias syntax does not permit browser imports of
+server implementation or deployment trust anchors.
 
 ## Request lifecycle and routing
 Bootstrap spike: check current Astro/adapter compatibility, use documented `src/fetch.ts` advanced routing Hono integration and Cloudflare `cf()` handler where appropriate. Verify entrypoint via build and real workerd local request, not just TS. Explicitly mount API and auth/webhooks, then let Astro handle pages. Preserve Astro cookies, request context, cache headers, static assets and 404s; ensure `/api/*` unknown routes return JSON 404. Test queue/scheduled exports with installed adapter. If direct routing is blocked, use Astro catch-all API endpoint delegating to Hono as a temporary documented fallback, retaining RPC.

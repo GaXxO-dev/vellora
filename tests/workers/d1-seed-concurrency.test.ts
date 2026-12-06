@@ -2,8 +2,8 @@
 import { applyD1Migrations, type D1Migration } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
-import { catalogTemplateV1 } from "../../src/modules/catalog/template-v1";
-import { seedCatalogTemplate } from "../../src/server/db/seed";
+import { catalogTemplateV1 } from "@/modules/catalog/template-v1";
+import { seedCatalogTemplate } from "@/server/db/seed";
 
 it("accepts concurrent identical seed attempts without replacing a snapshot", async () => {
   const db = env.DB;

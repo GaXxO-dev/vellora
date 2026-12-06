@@ -2,10 +2,10 @@
 import { applyD1Migrations, type D1Migration } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { catalogTemplateV1 } from "../../src/modules/catalog/template-v1";
-import { databaseReady } from "../../src/server/db/readiness";
-import { seedCatalogTemplate } from "../../src/server/db/seed";
-import { api } from "../../src/server/api/routes";
+import { catalogTemplateV1 } from "@/modules/catalog/template-v1";
+import { databaseReady } from "@/server/db/readiness";
+import { seedCatalogTemplate } from "@/server/db/seed";
+import { api } from "@/server/api/routes";
 
 describe("D1 readiness", () => {
   it("fails safely before migration or seed and succeeds after both", async () => {
